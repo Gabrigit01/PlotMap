@@ -167,7 +167,7 @@
 
             <Button
                     fx:id="versionButton"
-                    text="Version 1.0.0"
+                    text="Version 1.1.0"
                     maxWidth="Infinity"
                     onAction="#showAbout"
                     styleClass="pm-version"/>

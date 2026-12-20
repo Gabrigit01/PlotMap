@@ -27,7 +27,7 @@ public final class MapTileCache {
             "https://tile.openstreetmap.org/";
 
     private static final String USER_AGENT =
-            "PlotMap/1.0 (+https://github.com/Gabrigit01/PlotMap)";
+            "PlotMap/1.1.0 (+https://github.com/Gabrigit01/PlotMap)";
 
     private static final long DEFAULT_TTL =
             Duration.ofDays(7).toMillis();

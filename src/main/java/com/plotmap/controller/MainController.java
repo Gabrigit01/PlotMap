@@ -360,7 +360,7 @@ public class MainController {
 
     @FXML
     private void showAbout() {
-        Alert alert = createAlert(Alert.AlertType.INFORMATION, "À propos de Plot Map", "Plot Map — Version 1.0.0",
+        Alert alert = createAlert(Alert.AlertType.INFORMATION, "À propos de Plot Map", "Plot Map — Version 1.1.0",
                 "Conversion et visualisation géographique.\n\nProjet Java SIL3/RIT3\nUATM GASA FORMATION\n"
                         + "Année académique 2026-2027\n\nCartographie : Leaflet et OpenStreetMap.");
         alert.setGraphic(Icons.logo(88, true));
