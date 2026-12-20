@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.*?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
 
 <BorderPane
@@ -16,6 +18,18 @@
                     styleClass="header"
                     alignment="CENTER_LEFT"
                     spacing="16">
+
+                <ImageView
+                        fitWidth="58"
+                        fitHeight="58"
+                        preserveRatio="true"
+                        smooth="true">
+
+                    <image>
+                        <Image url="@../images/logo.png"/>
+                    </image>
+
+                </ImageView>
 
                 <VBox spacing="3">
 
@@ -179,7 +193,7 @@
 
                         <TableView
                                 fx:id="pointsTable"
-                                prefHeight="220">
+                                prefHeight="230">
 
                             <columns>
 
@@ -273,16 +287,6 @@
 
                     </VBox>
 
-                    <HBox alignment="CENTER_RIGHT">
-
-                        <Button
-                                fx:id="generateButton"
-                                text="Générer le fichier KML"
-                                onAction="#generateKml"
-                                styleClass="primary-button"/>
-
-                    </HBox>
-
                 </VBox>
 
             </content>
@@ -302,8 +306,8 @@
                     fx:id="progressIndicator"
                     visible="false"
                     managed="false"
-                    prefWidth="22"
-                    prefHeight="22"/>
+                    prefWidth="24"
+                    prefHeight="24"/>
 
             <Label
                     fx:id="statusLabel"
@@ -313,7 +317,11 @@
 
             <Region HBox.hgrow="ALWAYS"/>
 
-            <Label text="Excel / KML"/>
+            <Button
+                    fx:id="generateButton"
+                    text="Générer le fichier KML"
+                    onAction="#generateKml"
+                    styleClass="primary-button"/>
 
         </HBox>
 
