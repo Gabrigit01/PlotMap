@@ -6,19 +6,20 @@ import com.google.gson.JsonParseException;
 
 import com.plotmap.model.StyleConfig;
 
-import java.awt.Color;
-import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
 import javax.imageio.ImageIO;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.util.Arrays;
 import java.io.Reader;
 import java.io.Writer;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -315,36 +316,36 @@ public class StyleManager {
         );
     }
 
-    private void createDefaultIcon() throws IOException {
+    public Path getStandardIcon() {
+        return defaultIcon;
+    }
 
-        if (Files.exists(defaultIcon)) {
+    private void createDefaultIcon() throws IOException {
+        byte[] data;
+        try (InputStream input = StyleManager.class.getResourceAsStream(
+                "/com/plotmap/images/default-marker.png")) {
+            if (input == null) {
+                throw new IOException("Ressource du marqueur standard introuvable.");
+            }
+            data = input.readAllBytes();
+        }
+
+        if (Files.isRegularFile(defaultIcon)
+                && Arrays.equals(data, Files.readAllBytes(defaultIcon))) {
             return;
         }
 
-        BufferedImage image = new BufferedImage(
-                48,
-                48,
-                BufferedImage.TYPE_INT_ARGB
-        );
-
-        Graphics2D graphics = image.createGraphics();
-
+        Path temporary = Files.createTempFile(iconsDirectory, "marker-", ".tmp");
         try {
-            graphics.setColor(Color.WHITE);
-            graphics.fillOval(7, 3, 34, 34);
-            graphics.fillPolygon(
-                    new int[]{13, 35, 24},
-                    new int[]{28, 28, 47},
-                    3
-            );
+            Files.write(temporary, data);
+            try {
+                Files.move(temporary, defaultIcon, StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException exception) {
+                Files.move(temporary, defaultIcon, StandardCopyOption.REPLACE_EXISTING);
+            }
         } finally {
-            graphics.dispose();
-        }
-
-        if (!ImageIO.write(image, "png", defaultIcon.toFile())) {
-            throw new IOException(
-                    "Impossible de créer l'icône par défaut."
-            );
+            Files.deleteIfExists(temporary);
         }
     }
 }

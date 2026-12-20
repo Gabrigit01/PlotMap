@@ -2,7 +2,11 @@ package com.plotmap;
 
 import com.plotmap.controller.MainController;
 
+import com.plotmap.util.WindowLayout;
+import com.plotmap.util.WorkspaceLayout;
+
 import javafx.application.Application;
+
 import javafx.fxml.FXMLLoader;
 
 import javafx.scene.Parent;
@@ -21,7 +25,7 @@ public class PlotMapApp extends Application {
 
         FXMLLoader loader = new FXMLLoader(
                 Objects.requireNonNull(
-                        PlotMapApp.class.getResource(
+                        getClass().getResource(
                                 "/com/plotmap/view/main-view.fxml"
                         )
                 )
@@ -29,30 +33,24 @@ public class PlotMapApp extends Application {
 
         Parent root = loader.load();
 
-        Scene scene = new Scene(
-                root,
-                1100,
-                760
-        );
+        Scene scene = new Scene(root);
 
         scene.getStylesheets().add(
                 Objects.requireNonNull(
-                        PlotMapApp.class.getResource(
+                        getClass().getResource(
                                 "/com/plotmap/css/application.css"
                         )
                 ).toExternalForm()
         );
 
-        URL iconResource = PlotMapApp.class.getResource(
+        URL icon = getClass().getResource(
                 "/com/plotmap/images/app-icon.png"
         );
 
-        if (iconResource != null) {
+        if (icon != null) {
 
             stage.getIcons().add(
-                    new Image(
-                            iconResource.toExternalForm()
-                    )
+                    new Image(icon.toExternalForm())
             );
         }
 
@@ -60,11 +58,20 @@ public class PlotMapApp extends Application {
 
         stage.setTitle("Plot Map");
 
-        stage.setMinWidth(800);
-
-        stage.setMinHeight(600);
-
         stage.setScene(scene);
+
+        stage.setResizable(true);
+
+        WorkspaceLayout.install(loader);
+
+        WindowLayout.fit(
+                stage,
+                null,
+                1360,
+                850,
+                640,
+                440
+        );
 
         stage.setOnCloseRequest(event -> {
 
@@ -73,8 +80,6 @@ public class PlotMapApp extends Application {
                 event.consume();
             }
         });
-
-        stage.centerOnScreen();
 
         stage.show();
     }

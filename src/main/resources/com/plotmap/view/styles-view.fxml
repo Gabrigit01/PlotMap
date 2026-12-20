@@ -1,379 +1,130 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
 
-<BorderPane
-        xmlns="http://javafx.com/javafx/21"
-        xmlns:fx="http://javafx.com/fxml/1"
-        fx:controller="com.plotmap.controller.StyleController">
-
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.plotmap.controller.StyleController"
+            fx:id="root" styleClass="pm-style-window" minWidth="0" minHeight="0">
     <top>
-
-        <VBox
-                styleClass="settings-header"
-                spacing="6">
-
-            <Label
-                    text="PLOT MAP / CONFIGURATION"
-                    styleClass="settings-eyebrow"/>
-
-            <Label
-                    text="Personnalisation cartographique"
-                    styleClass="brand-title"/>
-
-            <Label
-                    text="Définissez l'apparence des repères géographiques."
-                    styleClass="brand-subtitle"/>
-
-        </VBox>
-
-    </top>
-
-    <center>
-
-        <TabPane tabClosingPolicy="UNAVAILABLE">
-
-            <tabs>
-
-                <Tab text="Styles personnalisés">
-
-                    <HBox
-                            spacing="18"
-                            styleClass="settings-workspace">
-
-                        <VBox
-                                spacing="12"
-                                prefWidth="245"
-                                minWidth="200"
-                                styleClass="card">
-
-                            <Label
-                                    text="Styles enregistrés"
-                                    styleClass="card-title"/>
-
-                            <Label
-                                    text="Sélectionnez une configuration."
-                                    wrapText="true"
-                                    styleClass="muted-text"/>
-
-                            <ListView
-                                    fx:id="stylesList"
-                                    VBox.vgrow="ALWAYS"/>
-
-                            <Button
-                                    text="+ Nouveau style"
-                                    maxWidth="Infinity"
-                                    onAction="#newStyle"
-                                    styleClass="secondary-button"/>
-
-                            <Button
-                                    fx:id="deleteButton"
-                                    text="Supprimer"
-                                    maxWidth="Infinity"
-                                    disable="true"
-                                    onAction="#deleteStyle"
-                                    styleClass="danger-button"/>
-
-                        </VBox>
-
-                        <ScrollPane
-                                fitToWidth="true"
-                                hbarPolicy="NEVER"
-                                HBox.hgrow="ALWAYS">
-
-                            <content>
-
-                                <VBox
-                                        spacing="14"
-                                        styleClass="card">
-
-                                    <Label
-                                            text="Configuration du style"
-                                            styleClass="card-title"/>
-
-                                    <Label
-                                            text="Type"
-                                            styleClass="form-label"/>
-
-                                    <TextField
-                                            fx:id="typeField"
-                                            accessibleText="Type du point"
-                                            promptText="Ex. Éducation"/>
-
-                                    <Label
-                                            text="Genre"
-                                            styleClass="form-label"/>
-
-                                    <TextField
-                                            fx:id="genreField"
-                                            accessibleText="Genre du point"
-                                            promptText="Ex. Public"/>
-
-                                    <Label
-                                            text="Icône du marqueur"
-                                            styleClass="form-label"/>
-
-                                    <HBox
-                                            alignment="CENTER_LEFT"
-                                            spacing="8">
-
-                                        <TextField
-                                                fx:id="iconField"
-                                                editable="false"
-                                                accessibleText="Icône sélectionnée"
-                                                HBox.hgrow="ALWAYS"/>
-
-                                        <Button
-                                                text="Choisir"
-                                                onAction="#chooseIcon"
-                                                styleClass="secondary-button"/>
-
-                                    </HBox>
-
-                                    <Button
-                                            text="Utiliser l'icône standard"
-                                            onAction="#resetIcon"
-                                            styleClass="text-button"/>
-
-                                    <HBox spacing="15">
-
-                                        <VBox
-                                                spacing="8"
-                                                HBox.hgrow="ALWAYS">
-
-                                            <Label
-                                                    text="Couleur du marqueur"
-                                                    styleClass="form-label"/>
-
-                                            <ColorPicker
-                                                    fx:id="iconColorPicker"
-                                                    accessibleText="Couleur du marqueur"
-                                                    maxWidth="Infinity"/>
-
-                                        </VBox>
-
-                                        <VBox
-                                                spacing="8"
-                                                HBox.hgrow="ALWAYS">
-
-                                            <Label
-                                                    text="Couleur de l'étiquette"
-                                                    styleClass="form-label"/>
-
-                                            <ColorPicker
-                                                    fx:id="labelColorPicker"
-                                                    accessibleText="Couleur de l'étiquette"
-                                                    maxWidth="Infinity"/>
-
-                                        </VBox>
-
-                                    </HBox>
-
-                                    <Label
-                                            text="APERÇU DU REPÈRE"
-                                            styleClass="section-label"/>
-
-                                    <HBox
-                                            spacing="14"
-                                            alignment="CENTER"
-                                            minHeight="110"
-                                            styleClass="settings-preview">
-
-                                        <ImageView
-                                                fx:id="iconPreview"
-                                                fitWidth="48"
-                                                fitHeight="48"
-                                                preserveRatio="true"/>
-
-                                        <Label
-                                                fx:id="labelPreview"
-                                                text="Nom du repère"
-                                                styleClass="preview-label"/>
-
-                                    </HBox>
-
-                                    <HBox alignment="CENTER_RIGHT">
-
-                                        <Button
-                                                text="Enregistrer le style"
-                                                onAction="#saveStyle"
-                                                styleClass="primary-button"/>
-
-                                    </HBox>
-
-                                </VBox>
-
-                            </content>
-
-                        </ScrollPane>
-
-                    </HBox>
-
-                </Tab>
-
-                <Tab text="Style par défaut">
-
-                    <ScrollPane
-                            fitToWidth="true"
-                            hbarPolicy="NEVER">
-
-                        <content>
-
-                            <VBox
-                                    spacing="18"
-                                    styleClass="settings-workspace">
-
-                                <VBox
-                                        spacing="8"
-                                        styleClass="information-card">
-
-                                    <Label
-                                            text="Configuration universelle"
-                                            styleClass="card-title"/>
-
-                                    <Label
-                                            text="Ce style est appliqué automatiquement lorsqu'aucune configuration spécifique ne correspond au type et au genre du point."
-                                            wrapText="true"
-                                            styleClass="muted-text"/>
-
-                                </VBox>
-
-                                <VBox
-                                        spacing="16"
-                                        styleClass="card">
-
-                                    <Label
-                                            text="Icône par défaut"
-                                            styleClass="form-label"/>
-
-                                    <HBox
-                                            alignment="CENTER_LEFT"
-                                            spacing="10">
-
-                                        <TextField
-                                                fx:id="defaultIconField"
-                                                editable="false"
-                                                accessibleText="Icône par défaut"
-                                                HBox.hgrow="ALWAYS"/>
-
-                                        <Button
-                                                text="Choisir une image"
-                                                onAction="#chooseDefaultIcon"
-                                                styleClass="secondary-button"/>
-
-                                    </HBox>
-
-                                    <Button
-                                            text="Restaurer l'icône standard"
-                                            onAction="#resetDefaultIcon"
-                                            styleClass="text-button"/>
-
-                                    <HBox spacing="20">
-
-                                        <VBox
-                                                spacing="8"
-                                                HBox.hgrow="ALWAYS">
-
-                                            <Label
-                                                    text="Couleur du marqueur"
-                                                    styleClass="form-label"/>
-
-                                            <ColorPicker
-                                                    fx:id="defaultIconColorPicker"
-                                                    accessibleText="Couleur du marqueur par défaut"
-                                                    maxWidth="Infinity"/>
-
-                                        </VBox>
-
-                                        <VBox
-                                                spacing="8"
-                                                HBox.hgrow="ALWAYS">
-
-                                            <Label
-                                                    text="Couleur de l'étiquette"
-                                                    styleClass="form-label"/>
-
-                                            <ColorPicker
-                                                    fx:id="defaultLabelColorPicker"
-                                                    accessibleText="Couleur de l'étiquette par défaut"
-                                                    maxWidth="Infinity"/>
-
-                                        </VBox>
-
-                                    </HBox>
-
-                                    <Label
-                                            text="APERÇU DU STYLE PAR DÉFAUT"
-                                            styleClass="section-label"/>
-
-                                    <HBox
-                                            spacing="16"
-                                            alignment="CENTER"
-                                            minHeight="150"
-                                            styleClass="settings-preview">
-
-                                        <ImageView
-                                                fx:id="defaultIconPreview"
-                                                fitWidth="60"
-                                                fitHeight="60"
-                                                preserveRatio="true"/>
-
-                                        <Label
-                                                fx:id="defaultLabelPreview"
-                                                text="Nom du repère"
-                                                styleClass="preview-label"/>
-
-                                    </HBox>
-
-                                    <HBox alignment="CENTER_RIGHT">
-
-                                        <Button
-                                                text="Enregistrer le style par défaut"
-                                                onAction="#saveDefaultStyle"
-                                                styleClass="primary-button"/>
-
-                                    </HBox>
-
-                                </VBox>
-
-                            </VBox>
-
-                        </content>
-
-                    </ScrollPane>
-
-                </Tab>
-
-            </tabs>
-
-        </TabPane>
-
-    </center>
-
-    <bottom>
-
-        <HBox
-                alignment="CENTER_LEFT"
-                spacing="12"
-                styleClass="status-bar">
-
-            <Label
-                    fx:id="configurationStatus"
-                    text="Prêt"
-                    wrapText="true"
-                    HBox.hgrow="ALWAYS"/>
-
-            <Region HBox.hgrow="ALWAYS"/>
-
-            <Button
-                    text="Fermer"
-                    onAction="#closeWindow"
-                    styleClass="secondary-button"/>
-
+        <HBox styleClass="pm-style-header" alignment="CENTER_LEFT" spacing="12">
+            <StackPane fx:id="headerIcon"/>
+            <VBox spacing="3" minWidth="0" HBox.hgrow="ALWAYS">
+                <Label text="Styles cartographiques" styleClass="pm-style-title" wrapText="true"/>
+                <Label fx:id="headerSubtitle" text="Personnalisez les repères et les étiquettes." styleClass="pm-style-subtitle" wrapText="true"/>
+            </VBox>
         </HBox>
-
+    </top>
+    <center>
+        <TabPane fx:id="tabs" styleClass="pm-style-tabs" tabClosingPolicy="UNAVAILABLE" minWidth="0" minHeight="0">
+            <tabs>
+                <Tab fx:id="customTab" text="Styles personnalisés">
+                    <ScrollPane fx:id="customScroll" styleClass="pm-style-scroll" fitToWidth="true" hbarPolicy="NEVER" minWidth="0" minHeight="0">
+                        <GridPane fx:id="customGrid" hgap="16" vgap="16" styleClass="pm-style-content" minWidth="0">
+                            <VBox fx:id="listCard" spacing="12" styleClass="pm-style-card" minWidth="0" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                                <Label text="Styles enregistrés" styleClass="pm-style-card-title"/>
+                                <Label fx:id="styleCount" text="0 style" styleClass="pm-style-muted"/>
+                                <ListView fx:id="stylesList" prefHeight="300" minHeight="100" minWidth="0" styleClass="pm-style-list" VBox.vgrow="ALWAYS"/>
+                                <FlowPane hgap="8" vgap="8">
+                                    <Button fx:id="newButton" text="Nouveau" onAction="#newStyle" styleClass="pm-style-secondary"/>
+                                    <Button fx:id="deleteButton" text="Supprimer" onAction="#deleteStyle" styleClass="pm-style-danger"/>
+                                </FlowPane>
+                            </VBox>
+                            <VBox fx:id="customEditor" spacing="14" styleClass="pm-style-card" minWidth="0" GridPane.columnIndex="1" GridPane.rowIndex="0" GridPane.hgrow="ALWAYS">
+                                <Label fx:id="editorTitle" text="Nouveau style" styleClass="pm-style-card-title"/>
+                                <Label text="Un style est associé à une combinaison type / genre." wrapText="true" styleClass="pm-style-muted"/>
+                                <VBox spacing="5">
+                                    <Label text="Type" styleClass="pm-style-field-label"/>
+                                    <TextField fx:id="typeField" promptText="Ex. Éducation" accessibleText="Type" minWidth="0"/>
+                                </VBox>
+                                <VBox spacing="5">
+                                    <Label text="Genre" styleClass="pm-style-field-label"/>
+                                    <TextField fx:id="genreField" promptText="Ex. Public" accessibleText="Genre" minWidth="0"/>
+                                </VBox>
+                                <VBox spacing="6">
+                                    <Label text="Icône du repère" styleClass="pm-style-field-label"/>
+                                    <TextField fx:id="iconField" editable="false" accessibleText="Icône sélectionnée" minWidth="0"/>
+                                    <FlowPane hgap="8" vgap="8">
+                                        <Button fx:id="chooseIconButton" text="Choisir une image" onAction="#chooseIcon" styleClass="pm-style-secondary"/>
+                                        <Button fx:id="resetIconButton" text="Icône standard" onAction="#resetIcon" styleClass="pm-style-neutral"/>
+                                    </FlowPane>
+                                    <Label text="PNG transparent recommandé. JPG, BMP et GIF également acceptés." wrapText="true" styleClass="pm-style-muted"/>
+                                </VBox>
+                                <FlowPane hgap="16" vgap="12">
+                                    <VBox spacing="5">
+                                        <Label text="Couleur du marqueur" styleClass="pm-style-field-label"/>
+                                        <ColorPicker fx:id="iconColorPicker" accessibleText="Couleur du marqueur" prefWidth="185" maxWidth="Infinity"/>
+                                        <Label fx:id="iconHex" styleClass="pm-style-hex"/>
+                                    </VBox>
+                                    <VBox spacing="5">
+                                        <Label text="Couleur de l’étiquette" styleClass="pm-style-field-label"/>
+                                        <ColorPicker fx:id="labelColorPicker" accessibleText="Couleur de l'étiquette" prefWidth="185" maxWidth="Infinity"/>
+                                        <Label fx:id="labelHex" styleClass="pm-style-hex"/>
+                                    </VBox>
+                                </FlowPane>
+                                <VBox spacing="8">
+                                    <Label text="Aperçu du repère" styleClass="pm-style-field-label"/>
+                                    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="pm-style-preview">
+                                        <ImageView fx:id="iconPreview" fitWidth="56" fitHeight="56" preserveRatio="true" smooth="true"/>
+                                        <Label fx:id="labelPreview" text="Nom du point" wrapText="true" styleClass="pm-style-preview-label" HBox.hgrow="ALWAYS" minWidth="0"/>
+                                    </HBox>
+                                </VBox>
+                            </VBox>
+                        </GridPane>
+                    </ScrollPane>
+                </Tab>
+                <Tab fx:id="defaultTab" text="Style par défaut">
+                    <ScrollPane styleClass="pm-style-scroll" fitToWidth="true" hbarPolicy="NEVER" minWidth="0" minHeight="0">
+                        <VBox spacing="14" styleClass="pm-style-content" minWidth="0">
+                            <VBox spacing="6" styleClass="pm-style-note">
+                                <Label text="Style de secours" styleClass="pm-style-card-title"/>
+                                <Label text="Ce style est appliqué lorsque le type ou le genre d’un point ne correspond à aucun style personnalisé." wrapText="true" styleClass="pm-style-muted"/>
+                            </VBox>
+                            <VBox spacing="14" styleClass="pm-style-card" minWidth="0">
+                                <Label text="Apparence par défaut" styleClass="pm-style-card-title"/>
+                                <VBox spacing="6">
+                                    <Label text="Icône du repère" styleClass="pm-style-field-label"/>
+                                    <TextField fx:id="defaultIconField" editable="false" minWidth="0" accessibleText="Icône par défaut sélectionnée"/>
+                                    <FlowPane hgap="8" vgap="8">
+                                        <Button fx:id="chooseDefaultIconButton" text="Choisir une image" onAction="#chooseDefaultIcon" styleClass="pm-style-secondary"/>
+                                        <Button fx:id="resetDefaultIconButton" text="Icône standard" onAction="#resetDefaultIcon" styleClass="pm-style-neutral"/>
+                                    </FlowPane>
+                                    <Label text="L’icône standard est un PNG transparent de 256 × 256 pixels, adapté à la coloration." wrapText="true" styleClass="pm-style-muted"/>
+                                </VBox>
+                                <FlowPane hgap="16" vgap="12">
+                                    <VBox spacing="5">
+                                        <Label text="Couleur du marqueur" styleClass="pm-style-field-label"/>
+                                        <ColorPicker fx:id="defaultIconColorPicker" prefWidth="185" accessibleText="Couleur du marqueur par défaut"/>
+                                        <Label fx:id="defaultIconHex" styleClass="pm-style-hex"/>
+                                    </VBox>
+                                    <VBox spacing="5">
+                                        <Label text="Couleur de l’étiquette" styleClass="pm-style-field-label"/>
+                                        <ColorPicker fx:id="defaultLabelColorPicker" prefWidth="185" accessibleText="Couleur de l'étiquette par défaut"/>
+                                        <Label fx:id="defaultLabelHex" styleClass="pm-style-hex"/>
+                                    </VBox>
+                                </FlowPane>
+                                <VBox spacing="8">
+                                    <Label text="Aperçu du repère" styleClass="pm-style-field-label"/>
+                                    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="pm-style-preview">
+                                        <ImageView fx:id="defaultIconPreview" fitWidth="56" fitHeight="56" preserveRatio="true" smooth="true"/>
+                                        <Label fx:id="defaultLabelPreview" text="Nom du point" wrapText="true" styleClass="pm-style-preview-label" HBox.hgrow="ALWAYS" minWidth="0"/>
+                                    </HBox>
+                                </VBox>
+                            </VBox>
+                        </VBox>
+                    </ScrollPane>
+                </Tab>
+            </tabs>
+        </TabPane>
+    </center>
+    <bottom>
+        <VBox spacing="6" styleClass="pm-style-footer">
+            <Label fx:id="configurationStatus" text="Prêt" wrapText="true" styleClass="pm-style-muted"/>
+            <FlowPane alignment="CENTER_RIGHT" hgap="8" vgap="6">
+                <Button fx:id="closeButton" text="Fermer" onAction="#closeWindow" styleClass="pm-style-neutral"/>
+                <Button fx:id="saveButton" text="Enregistrer" onAction="#saveCurrent" styleClass="pm-style-primary"/>
+            </FlowPane>
+        </VBox>
     </bottom>
-
 </BorderPane>

@@ -2,798 +2,452 @@ package com.plotmap.controller;
 
 import com.plotmap.model.StyleConfig;
 import com.plotmap.service.StyleManager;
-
+import com.plotmap.util.Icons;
 import javafx.fxml.FXML;
-
+import javafx.geometry.Bounds;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.image.PixelReader;
-import javafx.scene.image.PixelWriter;
 import javafx.scene.image.WritableImage;
+import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
-
 import javafx.stage.FileChooser;
+import javafx.stage.Stage;
 import javafx.stage.Window;
+import javafx.stage.WindowEvent;
 
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import java.io.File;
 import java.io.IOException;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
-
+import java.util.Iterator;
 import java.util.Locale;
-import java.util.Objects;
 
 public class StyleController {
+    @FXML private BorderPane root;
+    @FXML private StackPane headerIcon;
+    @FXML private Label headerSubtitle, styleCount, editorTitle, configurationStatus;
+    @FXML private TabPane tabs;
+    @FXML private Tab customTab, defaultTab;
+    @FXML private ScrollPane customScroll;
+    @FXML private GridPane customGrid;
+    @FXML private VBox listCard, customEditor;
+    @FXML private ListView<StyleConfig> stylesList;
+    @FXML private TextField typeField, genreField, iconField, defaultIconField;
+    @FXML private ColorPicker iconColorPicker, labelColorPicker, defaultIconColorPicker, defaultLabelColorPicker;
+    @FXML private Label iconHex, labelHex, defaultIconHex, defaultLabelHex, labelPreview, defaultLabelPreview;
+    @FXML private ImageView iconPreview, defaultIconPreview;
+    @FXML private Button newButton, deleteButton, chooseIconButton, resetIconButton,
+            chooseDefaultIconButton, resetDefaultIconButton, closeButton, saveButton;
 
-    @FXML
-    private ListView<StyleConfig> stylesList;
-
-    @FXML
-    private TextField typeField;
-
-    @FXML
-    private TextField genreField;
-
-    @FXML
-    private TextField iconField;
-
-    @FXML
-    private ColorPicker iconColorPicker;
-
-    @FXML
-    private ColorPicker labelColorPicker;
-
-    @FXML
-    private ImageView iconPreview;
-
-    @FXML
-    private Label labelPreview;
-
-    @FXML
-    private Button deleteButton;
-
-    @FXML
-    private TextField defaultIconField;
-
-    @FXML
-    private ColorPicker defaultIconColorPicker;
-
-    @FXML
-    private ColorPicker defaultLabelColorPicker;
-
-    @FXML
-    private ImageView defaultIconPreview;
-
-    @FXML
-    private Label defaultLabelPreview;
-
-    @FXML
-    private Label configurationStatus;
-
-    private StyleManager styleManager;
-
-    private String iconPath = "";
-    private String defaultIconPath = "";
-
-    private Path pendingIcon;
-    private Path pendingDefaultIcon;
-
-    private boolean savedChanges;
+    private StyleManager manager;
+    private StyleConfig selected;
+    private String customPath = "", defaultPath = "";
+    private Path pendingCustom, pendingDefault;
+    private boolean updating, customDirty, defaultDirty, savedChanges;
+    private Image customImage, defaultImage;
+    private Boolean compactLayout;
 
     @FXML
     private void initialize() {
-
-        stylesList.getSelectionModel()
-                .selectedItemProperty()
-                .addListener((observable, previous, selected) -> {
-
-                    deleteButton.setDisable(selected == null);
-
-                    if (selected != null) {
-                        displayStyle(selected);
-                    }
-                });
-
-        iconColorPicker.valueProperty().addListener(
-                (observable, previous, current) ->
-                        refreshPreview()
-        );
-
-        labelColorPicker.valueProperty().addListener(
-                (observable, previous, current) ->
-                        refreshPreview()
-        );
-
-        defaultIconColorPicker.valueProperty().addListener(
-                (observable, previous, current) ->
-                        refreshDefaultPreview()
-        );
-
-        defaultLabelColorPicker.valueProperty().addListener(
-                (observable, previous, current) ->
-                        refreshDefaultPreview()
-        );
-
-        deleteButton.setDisable(true);
+        headerIcon.getChildren().setAll(Icons.logo(40, false));
+        graphic(chooseIconButton, Icons.Type.FOLDER);
+        graphic(chooseDefaultIconButton, Icons.Type.FOLDER);
+        graphic(resetIconButton, Icons.Type.PIN);
+        graphic(resetDefaultIconButton, Icons.Type.PIN);
+        graphic(saveButton, Icons.Type.CHECK);
+        customTab.setGraphic(Icons.image(Icons.Type.STYLES, 20));
+        defaultTab.setGraphic(Icons.image(Icons.Type.PIN, 20));
+        stylesList.setPlaceholder(new Label("Aucun style personnalisé"));
+        stylesList.setCellFactory(list -> new ListCell<>() {
+            @Override protected void updateItem(StyleConfig style, boolean empty) {
+                super.updateItem(style, empty);
+                if (empty || style == null) { setText(null); setGraphic(null); return; }
+                Label name = new Label(style.getType());
+                name.getStyleClass().add("pm-style-list-name");
+                name.setWrapText(true);
+                Label genre = new Label(style.getGenre());
+                genre.getStyleClass().add("pm-style-muted");
+                genre.setWrapText(true);
+                Region swatch = new Region();
+                swatch.setMinSize(12, 12); swatch.setPrefSize(12, 12); swatch.setMaxSize(12, 12);
+                swatch.setStyle("-fx-background-color: " + style.getIconColor() + "; -fx-background-radius: 8;");
+                VBox text = new VBox(3, name, genre);
+                text.setMinWidth(0); HBox.setHgrow(text, Priority.ALWAYS);
+                HBox line = new HBox(9, swatch, text);
+                line.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                setText(null); setGraphic(line);
+            }
+        });
+        stylesList.getSelectionModel().selectedItemProperty().addListener((obs, before, after) -> {
+            if (updating || manager == null) return;
+            if (customDirty && !confirm("Modifications non enregistrées", "Abandonner les changements de ce style ?")) {
+                updating = true;
+                if (before == null) stylesList.getSelectionModel().clearSelection();
+                else stylesList.getSelectionModel().select(before);
+                updating = false;
+                return;
+            }
+            loadCustom(after);
+        });
+        typeField.textProperty().addListener((o,a,b) -> changed(false));
+        genreField.textProperty().addListener((o,a,b) -> changed(false));
+        iconColorPicker.valueProperty().addListener((o,a,b) -> changed(false));
+        labelColorPicker.valueProperty().addListener((o,a,b) -> changed(false));
+        defaultIconColorPicker.valueProperty().addListener((o,a,b) -> changed(true));
+        defaultLabelColorPicker.valueProperty().addListener((o,a,b) -> changed(true));
+        tabs.getSelectionModel().selectedItemProperty().addListener((o,a,b) -> updateState());
+        customScroll.viewportBoundsProperty().addListener((o,a,b) -> layout(b));
+        root.heightProperty().addListener((o,a,b) -> {
+            boolean show = b.doubleValue() >= 430;
+            headerSubtitle.setVisible(show); headerSubtitle.setManaged(show);
+        });
+        root.sceneProperty().addListener((o,a,b) -> {
+            if (b != null) {
+                b.windowProperty().addListener((w,old,window) -> installClosePolicy(window));
+                installClosePolicy(b.getWindow());
+            }
+        });
+        updateState();
     }
 
     public void configure(StyleManager styleManager) {
-
-        this.styleManager = Objects.requireNonNull(styleManager);
-
-        refreshStylesList();
-
-        newStyle();
-
-        displayDefaultStyle();
-
-        configurationStatus.setText(
-                "Les préférences sont enregistrées localement."
-        );
+        manager = styleManager;
+        refreshList(null);
+        loadCustom(null);
+        loadDefault();
+        installStandardGraphics();
+        layout(customScroll.getViewportBounds());
+        updateState();
     }
 
-    private void refreshStylesList() {
+    public boolean hasSavedChanges() { return savedChanges; }
 
-        stylesList.getItems().setAll(
-                styleManager.getStyles()
-        );
-
-        stylesList.setPlaceholder(
-                new Label("Aucun style personnalisé")
-        );
-    }
-
-    @FXML
-    private void newStyle() {
-
-        stylesList.getSelectionModel().clearSelection();
-
-        typeField.clear();
-        genreField.clear();
-
-        typeField.setEditable(true);
-        genreField.setEditable(true);
-
-        iconPath = "";
-        pendingIcon = null;
-
-        iconField.setText("Icône standard");
-
-        StyleConfig defaultStyle =
-                styleManager.getDefaultStyle();
-
-        iconColorPicker.setValue(
-                Color.web(defaultStyle.getIconColor())
-        );
-
-        labelColorPicker.setValue(
-                Color.web(defaultStyle.getLabelColor())
-        );
-
-        deleteButton.setDisable(true);
-
-        refreshPreview();
-    }
-
-    private void displayStyle(StyleConfig style) {
-
-        typeField.setText(style.getType());
-        genreField.setText(style.getGenre());
-
-        typeField.setEditable(false);
-        genreField.setEditable(false);
-
-        pendingIcon = null;
-
-        iconPath = style.getIconPath();
-
-        iconField.setText(displayIconName(iconPath));
-
-        iconColorPicker.setValue(
-                Color.web(style.getIconColor())
-        );
-
-        labelColorPicker.setValue(
-                Color.web(style.getLabelColor())
-        );
-
-        refreshPreview();
-    }
-
-    private void displayDefaultStyle() {
-
-        StyleConfig style =
-                styleManager.getDefaultStyle();
-
-        pendingDefaultIcon = null;
-
-        defaultIconPath = style.getIconPath();
-
-        defaultIconField.setText(
-                displayIconName(defaultIconPath)
-        );
-
-        defaultIconColorPicker.setValue(
-                Color.web(style.getIconColor())
-        );
-
-        defaultLabelColorPicker.setValue(
-                Color.web(style.getLabelColor())
-        );
-
-        refreshDefaultPreview();
-    }
-
-    @FXML
-    private void chooseIcon() {
-
-        Path selected = selectImage();
-
-        if (selected != null) {
-
-            pendingIcon = selected;
-
-            iconField.setText(
-                    selected.getFileName().toString()
-            );
-
-            refreshPreview();
+    private void layout(Bounds bounds) {
+        boolean compact = bounds.getWidth() > 0 && bounds.getWidth() < 660;
+        if (compactLayout != null && compactLayout == compact) return;
+        compactLayout = compact;
+        customGrid.getColumnConstraints().clear();
+        ColumnConstraints first = new ColumnConstraints();
+        first.setMinWidth(0);
+        if (compact) {
+            first.setPercentWidth(100);
+            customGrid.getColumnConstraints().add(first);
+            GridPane.setConstraints(listCard, 0, 0);
+            GridPane.setConstraints(customEditor, 0, 1);
+            stylesList.setPrefHeight(145);
+        } else {
+            first.setPercentWidth(31);
+            ColumnConstraints second = new ColumnConstraints();
+            second.setPercentWidth(69); second.setMinWidth(0);
+            customGrid.getColumnConstraints().addAll(first, second);
+            GridPane.setConstraints(listCard, 0, 0);
+            GridPane.setConstraints(customEditor, 1, 0);
+            stylesList.setPrefHeight(300);
         }
     }
 
-    @FXML
-    private void chooseDefaultIcon() {
+    private void graphic(Button button, Icons.Type type) { button.setGraphic(Icons.image(type, 20)); }
 
-        Path selected = selectImage();
-
-        if (selected != null) {
-
-            pendingDefaultIcon = selected;
-
-            defaultIconField.setText(
-                    selected.getFileName().toString()
-            );
-
-            refreshDefaultPreview();
-        }
+    private void installStandardGraphics() {
+        try {
+            Image standard = tint(readImage(manager.getStandardIcon()), Color.web("#245EDB"));
+            resetIconButton.setGraphic(markerGraphic(standard));
+            resetDefaultIconButton.setGraphic(markerGraphic(standard));
+            defaultTab.setGraphic(markerGraphic(standard));
+        } catch (IOException ignored) { }
     }
 
-    @FXML
-    private void resetIcon() {
-
-        iconPath = "";
-        pendingIcon = null;
-
-        iconField.setText("Icône standard");
-
-        refreshPreview();
+    private ImageView markerGraphic(Image image) {
+        ImageView view = new ImageView(image);
+        view.setFitWidth(20); view.setFitHeight(20); view.setPreserveRatio(true);
+        view.setSmooth(true); view.setMouseTransparent(true);
+        return view;
     }
 
-    @FXML
-    private void resetDefaultIcon() {
-
-        defaultIconPath = "";
-        pendingDefaultIcon = null;
-
-        defaultIconField.setText("Icône standard");
-
-        refreshDefaultPreview();
+    private void installClosePolicy(Window window) {
+        if (window == null || Boolean.TRUE.equals(window.getProperties().get("plotmap.style.close"))) return;
+        window.getProperties().put("plotmap.style.close", true);
+        window.addEventHandler(WindowEvent.WINDOW_CLOSE_REQUEST, event -> {
+            if (!canClose()) event.consume();
+        });
     }
 
-    private Path selectImage() {
+    private void refreshList(StyleConfig select) {
+        updating = true;
+        stylesList.getItems().setAll(manager.getStyles());
+        if (select == null) stylesList.getSelectionModel().clearSelection();
+        else stylesList.getSelectionModel().select(select);
+        styleCount.setText(stylesList.getItems().size() + " style(s)");
+        updating = false;
+    }
 
+    private void loadCustom(StyleConfig style) {
+        updating = true;
+        selected = style;
+        StyleConfig base = style == null ? manager.getDefaultStyle() : style;
+        editorTitle.setText(style == null ? "Nouveau style" : "Modifier le style");
+        typeField.setText(style == null ? "" : style.getType());
+        genreField.setText(style == null ? "" : style.getGenre());
+        typeField.setEditable(style == null); genreField.setEditable(style == null);
+        pendingCustom = null;
+        customPath = base.getIconPath();
+        iconColorPicker.setValue(Color.web(base.getIconColor()));
+        labelColorPicker.setValue(Color.web(base.getLabelColor()));
+        customDirty = false;
+        loadIcon(false);
+        updating = false;
+        updateState();
+    }
+
+    private void loadDefault() {
+        updating = true;
+        StyleConfig style = manager.getDefaultStyle();
+        pendingDefault = null;
+        defaultPath = style.getIconPath();
+        defaultIconColorPicker.setValue(Color.web(style.getIconColor()));
+        defaultLabelColorPicker.setValue(Color.web(style.getLabelColor()));
+        defaultDirty = false;
+        loadIcon(true);
+        updating = false;
+        updateState();
+    }
+
+    @FXML private void newStyle() {
+        if (manager == null) return;
+        if (customDirty && !confirm("Modifications non enregistrées", "Abandonner les changements de ce style ?")) return;
+        updating = true; stylesList.getSelectionModel().clearSelection(); updating = false;
+        loadCustom(null);
+        typeField.requestFocus();
+    }
+
+    @FXML private void chooseIcon() { choose(false); }
+    @FXML private void chooseDefaultIcon() { choose(true); }
+    @FXML private void resetIcon() { reset(false); }
+    @FXML private void resetDefaultIcon() { reset(true); }
+
+    private void choose(boolean defaults) {
+        if (manager == null) return;
         FileChooser chooser = new FileChooser();
-
-        chooser.setTitle("Sélectionner une icône");
-
-        chooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter(
-                        "Images PNG et JPEG",
-                        "*.png",
-                        "*.jpg",
-                        "*.jpeg"
-                )
-        );
-
-        File selected = chooser.showOpenDialog(getWindow());
-
-        if (selected == null) {
-            return null;
-        }
-
-        Path path = selected.toPath();
-
+        chooser.setTitle("Choisir une icône cartographique");
+        chooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Images PNG", "*.png", "*.PNG"),
+                new FileChooser.ExtensionFilter("Autres images", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.JPG", "*.JPEG", "*.BMP", "*.GIF"));
+        File file = chooser.showOpenDialog(root.getScene().getWindow());
+        if (file == null) return;
         try {
-
-            loadImage(path);
-
-            return path;
-
-        } catch (IOException exception) {
-
-            showAlert(
-                    Alert.AlertType.ERROR,
-                    "Image invalide",
-                    exception.getMessage()
-            );
-
-            return null;
+            Path path = file.toPath();
+            validateImage(path);
+            Image image = readImage(path);
+            if (defaults) { pendingDefault = path; defaultImage = image; }
+            else { pendingCustom = path; customImage = image; }
+            setIconName(defaults, path, false);
+            changed(defaults);
+        } catch (IOException | RuntimeException error) {
+            alert(Alert.AlertType.ERROR, "Image non valide", error.getMessage());
         }
     }
 
-    @FXML
-    private void saveStyle() {
+    private void reset(boolean defaults) {
+        if (manager == null) return;
+        if (defaults) { pendingDefault = null; defaultPath = ""; }
+        else { pendingCustom = null; customPath = ""; }
+        loadIcon(defaults);
+        changed(defaults);
+    }
 
-        String type = typeField.getText().trim();
-
-        String genre = genreField.getText().trim();
-
-        if (type.isBlank() || genre.isBlank()) {
-
-            showAlert(
-                    Alert.AlertType.WARNING,
-                    "Informations manquantes",
-                    "Le type et le genre sont obligatoires."
-            );
-
-            return;
-        }
-
-        StyleConfig previous = findStyle(type, genre);
-
-        StyleConfig selected =
-                stylesList.getSelectionModel().getSelectedItem();
-
-        if (previous != null && selected == null) {
-
-            boolean confirmed = confirm(
-                    "Style existant",
-                    "Cette combinaison existe déjà. "
-                            + "Souhaitez-vous remplacer son style ?"
-            );
-
-            if (!confirmed) {
-                return;
-            }
-        }
-
-        Path importedIcon = null;
-
-        try {
-
-            if (pendingIcon != null) {
-
-                importedIcon =
-                        styleManager.importIcon(pendingIcon);
-            }
-
-            String savedIconPath = importedIcon == null
-                    ? iconPath
-                    : importedIcon.toString();
-
-            StyleConfig style = new StyleConfig(
-                    type,
-                    genre,
-                    savedIconPath,
-                    toHex(iconColorPicker.getValue()),
-                    toHex(labelColorPicker.getValue())
-            );
-
-            loadImage(styleManager.resolveIcon(style));
-
-            styleManager.addOrUpdateStyle(style);
-
+    private void validateImage(Path path) throws IOException {
+        if (Files.size(path) > 20L * 1024 * 1024) throw new IOException("L’image dépasse 20 Mo.");
+        try (ImageInputStream input = ImageIO.createImageInputStream(path.toFile())) {
+            if (input == null) throw new IOException("Image illisible.");
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) throw new IOException("Format d’image non pris en charge.");
+            ImageReader reader = readers.next();
             try {
-
-                styleManager.saveStyles();
-
-            } catch (IOException | RuntimeException exception) {
-
-                if (previous == null) {
-
-                    styleManager.removeStyle(type, genre);
-
-                } else {
-
-                    styleManager.addOrUpdateStyle(previous);
-                }
-
-                throw exception;
-            }
-
-            savedChanges = true;
-
-            pendingIcon = null;
-
-            refreshStylesList();
-
-            stylesList.getSelectionModel().select(style);
-
-            configurationStatus.setText(
-                    "Style enregistré : " + type + " / " + genre
-            );
-
-        } catch (IOException | RuntimeException exception) {
-
-            deleteUnusedIcon(importedIcon);
-
-            showAlert(
-                    Alert.AlertType.ERROR,
-                    "Enregistrement impossible",
-                    exception.getMessage()
-            );
+                reader.setInput(input, true, true);
+                int width = reader.getWidth(0), height = reader.getHeight(0);
+                if (width <= 0 || height <= 0 || width > 4096 || height > 4096)
+                    throw new IOException("Dimensions maximales : 4096 × 4096 pixels.");
+            } finally { reader.dispose(); }
         }
     }
 
-    @FXML
-    private void deleteStyle() {
-
-        StyleConfig selected =
-                stylesList.getSelectionModel().getSelectedItem();
-
-        if (selected == null) {
-            return;
-        }
-
-        boolean confirmed = confirm(
-                "Supprimer le style",
-                "Supprimer la configuration "
-                        + selected.getType()
-                        + " / "
-                        + selected.getGenre()
-                        + " ?"
-        );
-
-        if (!confirmed) {
-            return;
-        }
-
-        styleManager.removeStyle(
-                selected.getType(),
-                selected.getGenre()
-        );
-
-        try {
-
-            styleManager.saveStyles();
-
-            savedChanges = true;
-
-            refreshStylesList();
-
-            newStyle();
-
-            configurationStatus.setText(
-                    "Le style a été supprimé."
-            );
-
-        } catch (IOException | RuntimeException exception) {
-
-            styleManager.addOrUpdateStyle(selected);
-
-            refreshStylesList();
-
-            stylesList.getSelectionModel().select(selected);
-
-            showAlert(
-                    Alert.AlertType.ERROR,
-                    "Suppression impossible",
-                    exception.getMessage()
-            );
-        }
-    }
-
-    @FXML
-    private void saveDefaultStyle() {
-
-        StyleConfig previous =
-                styleManager.getDefaultStyle();
-
-        Path importedIcon = null;
-
-        try {
-
-            if (pendingDefaultIcon != null) {
-
-                importedIcon = styleManager.importIcon(
-                        pendingDefaultIcon
-                );
-            }
-
-            String savedIconPath = importedIcon == null
-                    ? defaultIconPath
-                    : importedIcon.toString();
-
-            StyleConfig style = new StyleConfig(
-                    "",
-                    "",
-                    savedIconPath,
-                    toHex(defaultIconColorPicker.getValue()),
-                    toHex(defaultLabelColorPicker.getValue())
-            );
-
-            loadImage(styleManager.resolveIcon(style));
-
-            styleManager.setDefaultStyle(style);
-
-            try {
-
-                styleManager.saveStyles();
-
-            } catch (IOException | RuntimeException exception) {
-
-                styleManager.setDefaultStyle(previous);
-
-                throw exception;
-            }
-
-            savedChanges = true;
-
-            displayDefaultStyle();
-
-            configurationStatus.setText(
-                    "Le style par défaut a été enregistré."
-            );
-
-        } catch (IOException | RuntimeException exception) {
-
-            deleteUnusedIcon(importedIcon);
-
-            showAlert(
-                    Alert.AlertType.ERROR,
-                    "Enregistrement impossible",
-                    exception.getMessage()
-            );
-        }
-    }
-
-    private StyleConfig findStyle(String type, String genre) {
-
-        for (StyleConfig style : styleManager.getStyles()) {
-
-            if (style.getType().trim().equalsIgnoreCase(type)
-                    && style.getGenre().trim()
-                    .equalsIgnoreCase(genre)) {
-
-                return style;
-            }
-        }
-
-        return null;
-    }
-
-    private void refreshPreview() {
-
-        if (styleManager == null) {
-            return;
-        }
-
-        updatePreview(
-                iconPreview,
-                labelPreview,
-                iconPath,
-                pendingIcon,
-                iconColorPicker.getValue(),
-                labelColorPicker.getValue()
-        );
-    }
-
-    private void refreshDefaultPreview() {
-
-        if (styleManager == null) {
-            return;
-        }
-
-        updatePreview(
-                defaultIconPreview,
-                defaultLabelPreview,
-                defaultIconPath,
-                pendingDefaultIcon,
-                defaultIconColorPicker.getValue(),
-                defaultLabelColorPicker.getValue()
-        );
-    }
-
-    private void updatePreview(
-            ImageView imageView,
-            Label label,
-            String path,
-            Path pending,
-            Color iconColor,
-            Color labelColor
-    ) {
-
-        if (iconColor == null || labelColor == null) {
-            return;
-        }
-
-        label.setTextFill(
-                Color.web(toHex(labelColor))
-        );
-
-        try {
-
-            Path imagePath;
-
-            if (pending != null) {
-
-                imagePath = pending;
-
-            } else {
-
-                StyleConfig previewStyle =
-                        new StyleConfig(
-                                "",
-                                "",
-                                path,
-                                toHex(iconColor),
-                                toHex(labelColor)
-                        );
-
-                imagePath =
-                        styleManager.resolveIcon(previewStyle);
-            }
-
-            Image image = loadImage(imagePath);
-
-            imageView.setImage(
-                    tintImage(image, iconColor)
-            );
-
-        } catch (IOException | RuntimeException exception) {
-
-            imageView.setImage(null);
-        }
-    }
-
-    private Image loadImage(Path path) throws IOException {
-
-        if (!Files.isRegularFile(path)
-                || !Files.isReadable(path)) {
-
-            throw new IOException(
-                    "L'image sélectionnée est inaccessible."
-            );
-        }
-
-        Image image = new Image(
-                path.toUri().toString(),
-                96,
-                96,
-                true,
-                true,
-                false
-        );
-
-        if (image.isError()
-                || image.getPixelReader() == null) {
-
-            throw new IOException(
-                    "Le fichier ne contient pas une image valide."
-            );
-        }
-
+    private Image readImage(Path path) throws IOException {
+        Image image = new Image(path.toUri().toString(), 128, 128, true, true);
+        if (image.isError() || image.getPixelReader() == null) throw new IOException("Impossible de lire cette image.");
         return image;
     }
 
-    private Image tintImage(Image image, Color tint) {
-
-        int width = (int) image.getWidth();
-
-        int height = (int) image.getHeight();
-
-        WritableImage result =
-                new WritableImage(width, height);
-
-        PixelReader reader = image.getPixelReader();
-
-        PixelWriter writer = result.getPixelWriter();
-
-        for (int y = 0; y < height; y++) {
-
-            for (int x = 0; x < width; x++) {
-
-                Color original = reader.getColor(x, y);
-
-                Color tinted = new Color(
-                        original.getRed() * tint.getRed(),
-                        original.getGreen() * tint.getGreen(),
-                        original.getBlue() * tint.getBlue(),
-                        original.getOpacity()
-                );
-
-                writer.setColor(x, y, tinted);
-            }
-        }
-
-        return result;
-    }
-
-    private String toHex(Color color) {
-
-        return String.format(
-                Locale.ROOT,
-                "#%02X%02X%02X",
-                Math.round(color.getRed() * 255),
-                Math.round(color.getGreen() * 255),
-                Math.round(color.getBlue() * 255)
-        );
-    }
-
-    private String displayIconName(String path) {
-
-        if (path == null || path.isBlank()) {
-            return "Icône standard";
-        }
-
-        return Path.of(path).getFileName().toString();
-    }
-
-    private void deleteUnusedIcon(Path path) {
-
-        if (path == null) {
-            return;
-        }
-
+    private void loadIcon(boolean defaults) {
+        String path = defaults ? defaultPath : customPath;
+        Path pending = defaults ? pendingDefault : pendingCustom;
+        Path actual = null;
         try {
-
-            Files.deleteIfExists(path);
-
-        } catch (IOException ignored) {
+            actual = pending != null ? pending : path.isBlank() ? manager.getStandardIcon() : Path.of(path);
+            Image image = readImage(actual);
+            if (defaults) defaultImage = image; else customImage = image;
+            setIconName(defaults, actual, actual.toAbsolutePath().normalize().equals(manager.getStandardIcon()));
+        } catch (IOException | RuntimeException error) {
+            if (defaults) defaultImage = null; else customImage = null;
+            TextField field = defaults ? defaultIconField : iconField;
+            field.setText("Icône indisponible — choisir une image");
+            field.setTooltip(actual == null ? null : new Tooltip(actual.toString()));
         }
+        updatePreview(defaults);
     }
 
-    public boolean hasSavedChanges() {
-
-        return savedChanges;
+    private void setIconName(boolean defaults, Path path, boolean standard) {
+        TextField field = defaults ? defaultIconField : iconField;
+        field.setText(standard ? "Marqueur standard Plot Map (PNG)" : path.getFileName().toString());
+        field.setTooltip(new Tooltip(path.toString()));
     }
 
-    @FXML
-    private void closeWindow() {
-
-        getWindow().hide();
+    private void changed(boolean defaults) {
+        if (updating || manager == null) return;
+        if (defaults) defaultDirty = true; else customDirty = true;
+        updatePreview(defaults);
+        updateState();
     }
 
-    private Window getWindow() {
-
-        return stylesList.getScene().getWindow();
+    private void updatePreview(boolean defaults) {
+        Color marker = color(defaults ? defaultIconColorPicker : iconColorPicker, "#2563EB");
+        Color label = color(defaults ? defaultLabelColorPicker : labelColorPicker, "#334155");
+        (defaults ? defaultIconHex : iconHex).setText(hex(marker));
+        (defaults ? defaultLabelHex : labelHex).setText(hex(label));
+        (defaults ? defaultLabelPreview : labelPreview).setStyle("-fx-text-fill: " + hex(label) + ";");
+        (defaults ? defaultLabelPreview : labelPreview).setText("Nom du point");
+        Image image = defaults ? defaultImage : customImage;
+        ImageView view = defaults ? defaultIconPreview : iconPreview;
+        if (image == null) { view.setImage(null); return; }
+        view.setImage(tint(image, marker));
     }
 
-    private boolean confirm(String title, String content) {
-
-        Alert alert = new Alert(
-                Alert.AlertType.CONFIRMATION
-        );
-
-        alert.initOwner(getWindow());
-
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(content);
-
-        return alert.showAndWait()
-                .orElse(ButtonType.CANCEL) == ButtonType.OK;
+    private Image tint(Image image, Color marker) {
+        int w = (int)image.getWidth(), h = (int)image.getHeight();
+        WritableImage tinted = new WritableImage(w, h);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            Color p = image.getPixelReader().getColor(x, y);
+            tinted.getPixelWriter().setColor(x, y, new Color(p.getRed()*marker.getRed(),
+                    p.getGreen()*marker.getGreen(), p.getBlue()*marker.getBlue(), p.getOpacity()));
+        }
+        return tinted;
     }
 
-    private void showAlert(
-            Alert.AlertType type,
-            String title,
-            String content
-    ) {
+    private static Color color(ColorPicker picker, String fallback) {
+        return picker.getValue() == null ? Color.web(fallback) : picker.getValue();
+    }
+    private static String hex(Color color) {
+        return String.format(Locale.ROOT, "#%02X%02X%02X", Math.round(color.getRed()*255),
+                Math.round(color.getGreen()*255), Math.round(color.getBlue()*255));
+    }
+    private static String normalize(String s) { return s == null ? "" : s.trim().toLowerCase(Locale.ROOT); }
 
+    @FXML private void saveCurrent() {
+        if (manager == null) return;
+        if (tabs.getSelectionModel().getSelectedItem() == defaultTab) saveDefaultStyle();
+        else saveStyle();
+    }
+
+    private void saveStyle() {
+        String type = typeField.getText().trim(), genre = genreField.getText().trim();
+        if (type.isBlank() || genre.isBlank()) {
+            alert(Alert.AlertType.WARNING, "Champs obligatoires", "Renseignez le type et le genre."); return;
+        }
+        StyleConfig previous = manager.getStyles().stream().filter(s -> normalize(s.getType()).equals(normalize(type))
+                && normalize(s.getGenre()).equals(normalize(genre))).findFirst().orElse(null);
+        if (selected == null && previous != null && !confirm("Style déjà existant", "Remplacer le style « " + previous + " » ?")) return;
+        Path imported = null;
+        StyleConfig replacement = null;
+        try {
+            if (pendingCustom != null) { validateImage(pendingCustom); imported = manager.importIcon(pendingCustom); }
+            replacement = new StyleConfig(type, genre, imported == null ? customPath : imported.toString(),
+                    hex(color(iconColorPicker, "#2563EB")), hex(color(labelColorPicker, "#334155")));
+            manager.resolveIcon(replacement);
+            manager.addOrUpdateStyle(replacement);
+            manager.saveStyles();
+        } catch (IOException | RuntimeException error) {
+            if (replacement != null) {
+                if (previous == null) manager.removeStyle(type, genre); else manager.addOrUpdateStyle(previous);
+            }
+            deleteImported(imported);
+            alert(Alert.AlertType.ERROR, "Enregistrement impossible", error.getMessage()); return;
+        }
+        savedChanges = true;
+        refreshList(replacement); loadCustom(replacement);
+        configurationStatus.setText("Style enregistré.");
+    }
+
+    private void saveDefaultStyle() {
+        StyleConfig previous = manager.getDefaultStyle();
+        Path imported = null;
+        try {
+            if (pendingDefault != null) { validateImage(pendingDefault); imported = manager.importIcon(pendingDefault); }
+            StyleConfig replacement = new StyleConfig("", "", imported == null ? defaultPath : imported.toString(),
+                    hex(color(defaultIconColorPicker, "#2563EB")), hex(color(defaultLabelColorPicker, "#334155")));
+            manager.resolveIcon(replacement);
+            manager.setDefaultStyle(replacement);
+            manager.saveStyles();
+        } catch (IOException | RuntimeException error) {
+            manager.setDefaultStyle(previous); deleteImported(imported);
+            alert(Alert.AlertType.ERROR, "Enregistrement impossible", error.getMessage()); return;
+        }
+        savedChanges = true;
+        loadDefault();
+        configurationStatus.setText("Style par défaut enregistré.");
+    }
+
+    @FXML private void deleteStyle() {
+        if (manager == null || selected == null) return;
+        StyleConfig previous = selected;
+        if (!confirm("Supprimer le style", "Supprimer « " + previous + " » ? Les points concernés utiliseront le style par défaut.")) return;
+        manager.removeStyle(previous.getType(), previous.getGenre());
+        try { manager.saveStyles(); }
+        catch (IOException | RuntimeException error) {
+            manager.addOrUpdateStyle(previous); alert(Alert.AlertType.ERROR, "Suppression impossible", error.getMessage()); return;
+        }
+        savedChanges = true;
+        refreshList(null); loadCustom(null);
+        configurationStatus.setText("Style supprimé.");
+    }
+
+    private void deleteImported(Path file) {
+        if (file != null) try { Files.deleteIfExists(file); } catch (IOException ignored) { }
+    }
+
+    private void updateState() {
+        boolean defaults = tabs.getSelectionModel().getSelectedItem() == defaultTab;
+        boolean dirty = defaults ? defaultDirty : customDirty;
+        deleteButton.setDisable(selected == null);
+        saveButton.setDisable(manager == null || !dirty);
+        saveButton.setText(defaults ? "Enregistrer le style par défaut" : "Enregistrer le style");
+        configurationStatus.setText(customDirty || defaultDirty ? "Modifications non enregistrées" : "Prêt");
+    }
+
+    private boolean canClose() {
+        return !(customDirty || defaultDirty) || confirm("Modifications non enregistrées", "Fermer sans enregistrer les changements restants ?");
+    }
+
+    @FXML private void closeWindow() {
+        if (canClose()) ((Stage) root.getScene().getWindow()).hide();
+    }
+
+    private boolean confirm(String title, String message) {
+        return dialog(Alert.AlertType.CONFIRMATION, title, message).showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK;
+    }
+    private void alert(Alert.AlertType type, String title, String message) {
+        dialog(type, title, message).showAndWait();
+    }
+    private Alert dialog(Alert.AlertType type, String title, String message) {
         Alert alert = new Alert(type);
-
-        alert.initOwner(getWindow());
-
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-
-        alert.setContentText(
-                content == null ? "Erreur inconnue." : content
-        );
-
-        alert.showAndWait();
+        alert.initOwner(root.getScene().getWindow());
+        alert.setTitle("Plot Map");
+        alert.setHeaderText(title);
+        alert.setContentText(message == null ? "Une erreur est survenue." : message);
+        alert.setGraphic(Icons.image(type == Alert.AlertType.ERROR ? Icons.Type.ERROR
+                : type == Alert.AlertType.WARNING ? Icons.Type.WARNING : Icons.Type.INFO, 36));
+        return alert;
     }
 }

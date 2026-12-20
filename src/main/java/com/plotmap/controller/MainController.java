@@ -2,21 +2,22 @@ package com.plotmap.controller;
 
 import com.plotmap.model.PointData;
 import com.plotmap.service.ExcelReader;
-import com.plotmap.service.StyleManager;
 import com.plotmap.service.KMLGenerator;
+import com.plotmap.service.StyleManager;
 
 import javafx.application.Platform;
-import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.concurrent.Task;
-
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.web.WebView;
 import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -24,15 +25,19 @@ import javafx.stage.Window;
 
 import java.io.File;
 import java.io.IOException;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
-
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
 public class MainController {
+
+    @FXML
+    private BorderPane workspaceRoot;
+
+    @FXML
+    private VBox sidebar;
 
     @FXML
     private TextField sourceField;
@@ -41,13 +46,25 @@ public class MainController {
     private TextField destinationField;
 
     @FXML
+    private Label pageTitle;
+
+    @FXML
+    private Label pageSubtitle;
+
+    @FXML
     private Label statusLabel;
+
+    @FXML
+    private Label statusDot;
 
     @FXML
     private Label pointsLabel;
 
     @FXML
     private Label stylesLabel;
+
+    @FXML
+    private Label mapStatus;
 
     @FXML
     private Button importButton;
@@ -60,6 +77,21 @@ public class MainController {
 
     @FXML
     private Button configureStylesButton;
+
+    @FXML
+    private Button navImport;
+
+    @FXML
+    private Button navData;
+
+    @FXML
+    private Button navMap;
+
+    @FXML
+    private Button navStyles;
+
+    @FXML
+    private Button navExport;
 
     @FXML
     private MenuItem configureStylesMenuItem;
@@ -80,16 +112,36 @@ public class MainController {
     private TableColumn<PointData, Double> latitudeColumn;
 
     @FXML
+    private TableColumn<PointData, String> descriptionColumn;
+
+    @FXML
     private TableColumn<PointData, String> typeColumn;
 
     @FXML
     private TableColumn<PointData, String> genreColumn;
+
+    @FXML
+    private TableColumn<PointData, String> info1Column;
+
+    @FXML
+    private TableColumn<PointData, String> info2Column;
+
+    @FXML
+    private TabPane previewTabs;
+
+    @FXML
+    private Tab mapTab;
+
+    @FXML
+    private WebView mapWebView;
 
     private final ExcelReader excelReader = new ExcelReader();
 
     private final KMLGenerator kmlGenerator = new KMLGenerator();
 
     private StyleManager styleManager;
+
+    private MapController mapController;
 
     private List<PointData> points = List.of();
 
@@ -104,7 +156,81 @@ public class MainController {
     @FXML
     private void initialize() {
 
+        configureResponsiveLayout();
         configureTable();
+        initializeStyles();
+        initializeMap();
+        configureNavigation();
+        refreshStyles();
+        updatePointCount();
+        updateControls();
+    }
+
+    private void configureResponsiveLayout() {
+
+        sidebar.prefWidthProperty().bind(
+                Bindings.createDoubleBinding(
+                        () -> Math.max(
+                                190,
+                                Math.min(
+                                        300,
+                                        workspaceRoot.getWidth() * 0.195
+                                )
+                        ),
+                        workspaceRoot.widthProperty()
+                )
+        );
+    }
+
+    private void configureNavigation() {
+
+        previewTabs.getSelectionModel()
+                .selectedItemProperty()
+                .addListener((observable, previous, selected) ->
+                        updateNavigation()
+                );
+
+        openMap();
+        updateNavigation();
+    }
+
+    private void updateNavigation() {
+
+        boolean mapSelected =
+                previewTabs.getSelectionModel()
+                        .getSelectedItem() == mapTab;
+
+        navData.getStyleClass().remove("nav-active");
+        navMap.getStyleClass().remove("nav-active");
+
+        if (mapSelected) {
+
+            navMap.getStyleClass().add("nav-active");
+
+            pageTitle.setText("Espace cartographique");
+
+            pageSubtitle.setText(
+                    "Visualisez vos données avant de les exporter."
+            );
+
+        } else {
+
+            navData.getStyleClass().add("nav-active");
+
+            pageTitle.setText("Données Excel");
+
+            pageSubtitle.setText(
+                    "Consultez les informations géographiques importées."
+            );
+        }
+
+        if (mapController != null) {
+
+            mapController.setActive(mapSelected);
+        }
+    }
+
+    private void initializeStyles() {
 
         try {
 
@@ -116,15 +242,13 @@ public class MainController {
 
                 preferencesLoadFailed = false;
 
-                statusLabel.setText("Prêt");
+                setStatus("Prêt", false);
 
             } catch (IOException exception) {
 
                 preferencesLoadFailed = true;
 
-                statusLabel.setText(
-                        "Préférences non chargées : style par défaut utilisé."
-                );
+                setStatus("Styles par défaut", true);
 
                 Platform.runLater(() -> showAlert(
                         Alert.AlertType.WARNING,
@@ -136,58 +260,88 @@ public class MainController {
 
         } catch (IOException exception) {
 
-            statusLabel.setText(
-                    "Impossible d'initialiser le gestionnaire de styles."
-            );
+            setStatus("Styles indisponibles", true);
 
             Platform.runLater(() -> showAlert(
                     Alert.AlertType.ERROR,
                     "Initialisation",
-                    "Le gestionnaire de styles est inaccessible.",
+                    "Impossible d'initialiser les styles.",
                     exception.getMessage()
             ));
         }
+    }
 
-        refreshStyles();
+    private void initializeMap() {
 
-        updateControls();
+        mapController = new MapController(
+                mapWebView,
+                mapStatus,
+                this::openStyles
+        );
+
+        refreshMap();
+    }
+
+    private void refreshMap() {
+
+        if (mapController != null) {
+
+            mapController.update(
+                    points,
+                    styleManager
+            );
+        }
     }
 
     private void configureTable() {
 
         nameColumn.setCellValueFactory(data ->
-                new ReadOnlyStringWrapper(
-                        data.getValue().getName()
-                )
+                new ReadOnlyStringWrapper(data.getValue().getName())
         );
 
         longitudeColumn.setCellValueFactory(data ->
-                new ReadOnlyObjectWrapper<>(
-                        data.getValue().getLongitude()
-                )
+                new ReadOnlyObjectWrapper<>(data.getValue().getLongitude())
         );
 
         latitudeColumn.setCellValueFactory(data ->
-                new ReadOnlyObjectWrapper<>(
-                        data.getValue().getLatitude()
-                )
+                new ReadOnlyObjectWrapper<>(data.getValue().getLatitude())
+        );
+
+        descriptionColumn.setCellValueFactory(data ->
+                new ReadOnlyStringWrapper(data.getValue().getDescription())
         );
 
         typeColumn.setCellValueFactory(data ->
-                new ReadOnlyStringWrapper(
-                        data.getValue().getType()
-                )
+                new ReadOnlyStringWrapper(data.getValue().getType())
         );
 
         genreColumn.setCellValueFactory(data ->
-                new ReadOnlyStringWrapper(
-                        data.getValue().getGenre()
-                )
+                new ReadOnlyStringWrapper(data.getValue().getGenre())
+        );
+
+        info1Column.setCellValueFactory(data ->
+                new ReadOnlyStringWrapper(data.getValue().getInfo1())
+        );
+
+        info2Column.setCellValueFactory(data ->
+                new ReadOnlyStringWrapper(data.getValue().getInfo2())
         );
 
         pointsTable.setPlaceholder(
-                new Label("Aucune donnée importée")
+                new Label("Importez un fichier Excel pour afficher vos données.")
         );
+    }
+
+    @FXML
+    private void openData() {
+
+        previewTabs.getSelectionModel().selectFirst();
+    }
+
+    @FXML
+    private void openMap() {
+
+        previewTabs.getSelectionModel().select(mapTab);
     }
 
     @FXML
@@ -215,19 +369,9 @@ public class MainController {
             return;
         }
 
-        Path selectedPath = selectedFile.toPath();
-
-        points = List.of();
-
-        sourceFile = null;
-
-        pointsTable.getItems().clear();
-
-        pointsLabel.setText("0 point");
-
-        sourceField.setText(
-                selectedPath.toString()
-        );
+        Path selectedPath = selectedFile.toPath()
+                .toAbsolutePath()
+                .normalize();
 
         Task<List<PointData>> task = new Task<>() {
 
@@ -240,25 +384,58 @@ public class MainController {
 
         executeTask(
                 task,
-                "Lecture du fichier Excel...",
+                "Importation...",
+
                 importedPoints -> {
 
                     points = List.copyOf(importedPoints);
 
                     sourceFile = selectedPath;
 
+                    sourceField.setText(
+                            sourceFile.getFileName().toString()
+                    );
+
+                    sourceField.setTooltip(
+                            new Tooltip(sourceFile.toString())
+                    );
+
                     pointsTable.getItems().setAll(points);
 
-                    pointsLabel.setText(
-                            points.size() + " point(s) importé(s)"
-                    );
+                    updatePointCount();
 
-                    statusLabel.setText(
-                            "Le fichier Excel a été chargé."
-                    );
+                    refreshMap();
+
+                    openMap();
+
+                    setStatus("Prêt", false);
                 },
+
                 "Erreur d'importation"
         );
+    }
+
+    private void updatePointCount() {
+
+        int count = points.size();
+
+        pointsLabel.getStyleClass().remove("badge-ready");
+
+        if (count > 0) {
+
+            pointsLabel.setText(
+                    "✓  " + count
+                            + (count == 1
+                            ? " point importé"
+                            : " points importés")
+            );
+
+            pointsLabel.getStyleClass().add("badge-ready");
+
+        } else {
+
+            pointsLabel.setText("0 point");
+        }
     }
 
     @FXML
@@ -274,25 +451,20 @@ public class MainController {
 
         chooser.getExtensionFilters().add(
                 new FileChooser.ExtensionFilter(
-                        "Fichier KML (*.kml)",
+                        "Fichiers KML (*.kml)",
                         "*.kml"
                 )
         );
 
         if (sourceFile != null) {
 
-            String filename = sourceFile
-                    .getFileName()
-                    .toString();
+            String filename = sourceFile.getFileName().toString();
 
-            int extensionIndex = filename.lastIndexOf('.');
+            int index = filename.lastIndexOf('.');
 
-            if (extensionIndex > 0) {
+            if (index > 0) {
 
-                filename = filename.substring(
-                        0,
-                        extensionIndex
-                );
+                filename = filename.substring(0, index);
             }
 
             chooser.setInitialFileName(filename + ".kml");
@@ -325,12 +497,14 @@ public class MainController {
                 .normalize();
 
         destinationField.setText(
-                destinationFile.toString()
+                destinationFile.getFileName().toString()
         );
 
-        statusLabel.setText(
-                "Destination sélectionnée."
+        destinationField.setTooltip(
+                new Tooltip(destinationFile.toString())
         );
+
+        setStatus("Destination prête", false);
 
         updateControls();
     }
@@ -369,9 +543,7 @@ public class MainController {
 
             confirmation.initOwner(getWindow());
 
-            confirmation.setTitle(
-                    "Remplacer le fichier"
-            );
+            confirmation.setTitle("Remplacer le fichier");
 
             confirmation.setHeaderText(
                     "Un fichier KML existe déjà."
@@ -407,23 +579,22 @@ public class MainController {
 
         executeTask(
                 task,
-                "Génération du fichier KML...",
+                "Exportation...",
+
                 result -> {
 
-                    statusLabel.setText(
-                            "Fichier KML généré avec succès."
-                    );
+                    setStatus("Exportation réussie", false);
 
                     showAlert(
                             Alert.AlertType.INFORMATION,
                             "Exportation réussie",
                             data.size() + " point(s) exporté(s).",
-                            "Fichier :\n"
-                                    + output
-                                    + "\n\nConservez également le dossier "
-                                    + "d'images associé au fichier KML."
+                            "Fichier :\n" + output
+                                    + "\n\nConservez le dossier d'images "
+                                    + "associé au fichier KML."
                     );
                 },
+
                 "Erreur de génération"
         );
     }
@@ -443,20 +614,16 @@ public class MainController {
 
             confirmation.initOwner(getWindow());
 
-            confirmation.setTitle(
-                    "Préférences non chargées"
-            );
+            confirmation.setTitle("Préférences");
 
             confirmation.setHeaderText(
                     "Les anciennes préférences sont illisibles."
             );
 
             confirmation.setContentText(
-                    "Enregistrer de nouveaux styles pourra remplacer "
-                            + "le fichier de préférences existant.\n\n"
-                            + "Sauvegardez ce fichier au préalable "
-                            + "si vous souhaitez le conserver.\n\n"
-                            + "Continuer vers la configuration ?"
+                    "L'enregistrement de nouveaux styles pourra "
+                            + "remplacer les anciennes préférences.\n\n"
+                            + "Continuer ?"
             );
 
             if (confirmation.showAndWait()
@@ -488,9 +655,7 @@ public class MainController {
 
             Stage stage = new Stage();
 
-            stage.setTitle(
-                    "Plot Map — Configuration des styles"
-            );
+            stage.setTitle("Plot Map — Styles cartographiques");
 
             stage.initOwner(getWindow());
 
@@ -510,9 +675,9 @@ public class MainController {
 
                 preferencesLoadFailed = false;
 
-                statusLabel.setText(
-                        "Configurations cartographiques mises à jour."
-                );
+                refreshMap();
+
+                setStatus("Styles actualisés", false);
             }
 
             updateControls();
@@ -537,7 +702,7 @@ public class MainController {
 
         busy = true;
 
-        statusLabel.setText(message);
+        setStatus(message, false);
 
         updateControls();
 
@@ -545,9 +710,16 @@ public class MainController {
 
             busy = false;
 
-            onSuccess.accept(task.getValue());
-
             updateControls();
+
+            try {
+
+                onSuccess.accept(task.getValue());
+
+            } finally {
+
+                updateControls();
+            }
         });
 
         task.setOnFailed(event -> {
@@ -556,7 +728,7 @@ public class MainController {
 
             Throwable error = task.getException();
 
-            statusLabel.setText(errorTitle);
+            setStatus(errorTitle, true);
 
             updateControls();
 
@@ -574,9 +746,7 @@ public class MainController {
 
             busy = false;
 
-            statusLabel.setText(
-                    "Le traitement a été annulé."
-            );
+            setStatus("Traitement annulé", false);
 
             updateControls();
         });
@@ -591,13 +761,49 @@ public class MainController {
         worker.start();
     }
 
+    private void setStatus(String message, boolean error) {
+
+        statusLabel.setText(message);
+
+        statusLabel.setTooltip(new Tooltip(message));
+
+        statusLabel.getStyleClass().removeAll(
+                "status-error",
+                "status-working"
+        );
+
+        statusDot.getStyleClass().removeAll(
+                "status-error",
+                "status-working"
+        );
+
+        if (error) {
+
+            statusLabel.getStyleClass().add("status-error");
+
+            statusDot.getStyleClass().add("status-error");
+
+            statusDot.setText("!");
+
+        } else if (busy) {
+
+            statusLabel.getStyleClass().add("status-working");
+
+            statusDot.getStyleClass().add("status-working");
+
+            statusDot.setText("…");
+
+        } else {
+
+            statusDot.setText("✓");
+        }
+    }
+
     private void refreshStyles() {
 
         if (styleManager == null) {
 
-            stylesLabel.setText(
-                    "Styles indisponibles"
-            );
+            stylesLabel.setText("Styles indisponibles");
 
             return;
         }
@@ -605,23 +811,27 @@ public class MainController {
         stylesLabel.setText(
                 styleManager.getStyles().size()
                         + " style(s) personnalisé(s)"
-                        + " — style par défaut disponible"
         );
     }
 
     private void updateControls() {
 
+        boolean stylesUnavailable =
+                busy || styleManager == null;
+
         importButton.setDisable(busy);
 
         destinationButton.setDisable(busy);
 
-        configureStylesButton.setDisable(
-                busy || styleManager == null
-        );
+        navImport.setDisable(busy);
 
-        configureStylesMenuItem.setDisable(
-                busy || styleManager == null
-        );
+        navExport.setDisable(busy);
+
+        navStyles.setDisable(stylesUnavailable);
+
+        configureStylesButton.setDisable(stylesUnavailable);
+
+        configureStylesMenuItem.setDisable(stylesUnavailable);
 
         generateButton.setDisable(
                 busy
@@ -634,6 +844,15 @@ public class MainController {
         progressIndicator.setVisible(busy);
 
         progressIndicator.setManaged(busy);
+
+        statusDot.setVisible(!busy);
+
+        statusDot.setManaged(!busy);
+
+        if (mapController != null) {
+
+            mapController.setBusy(stylesUnavailable);
+        }
     }
 
     public boolean isBusy() {
@@ -648,10 +867,11 @@ public class MainController {
                 Alert.AlertType.INFORMATION,
                 "À propos de Plot Map",
                 "Plot Map — Version 1.0.0",
-                "Application de conversion Excel vers KML.\n\n"
+                "Conversion et visualisation géographique.\n\n"
                         + "Projet Java SIL3/RIT3\n"
                         + "UATM GASA FORMATION\n"
-                        + "Année académique 2026-2027."
+                        + "Année académique 2026-2027\n\n"
+                        + "Cartographie : Leaflet et OpenStreetMap."
         );
     }
 
@@ -666,9 +886,7 @@ public class MainController {
 
     private Window getWindow() {
 
-        return sourceField
-                .getScene()
-                .getWindow();
+        return sourceField.getScene().getWindow();
     }
 
     private void showAlert(

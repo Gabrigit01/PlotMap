@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 256 256">
+
+  <rect x="6" y="6" width="244" height="244"
+        rx="27" fill="#245EDB"/>
+
+  <defs>
+    <mask id="grid">
+      <rect width="256" height="256" fill="white"/>
+
+      <rect x="93" y="79" width="33" height="33"
+            rx="2.5" fill="black"/>
+
+      <rect x="130" y="79" width="33" height="33"
+            rx="2.5" fill="black"/>
+
+      <rect x="93" y="116" width="33" height="33"
+            rx="2.5" fill="black"/>
+
+      <rect x="130" y="116" width="33" height="33"
+            rx="2.5" fill="black"/>
+    </mask>
+  </defs>
+
+  <path fill="white" mask="url(#grid)"
+        d="M128 214
+           C111 194 54 143 54 112
+           C54 71 87 42 128 42
+           C169 42 202 71 202 112
+           C202 143 145 194 128 214 Z"/>
+</svg>
