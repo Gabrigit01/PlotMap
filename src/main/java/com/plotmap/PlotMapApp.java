@@ -1,49 +1,86 @@
 package com.plotmap;
 
+import com.plotmap.controller.MainController;
+
 import javafx.application.Application;
-import javafx.geometry.Pos;
+import javafx.fxml.FXMLLoader;
+
+import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
+import javafx.scene.image.Image;
+
 import javafx.stage.Stage;
+
+import java.net.URL;
+import java.util.Objects;
 
 public class PlotMapApp extends Application {
 
     @Override
-    public void start(Stage stage) {
+    public void start(Stage stage) throws Exception {
 
-        Label title = new Label("Plot Map");
-
-        title.setStyle(
-            "-fx-font-size: 32px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: #0F172A;"
+        FXMLLoader loader = new FXMLLoader(
+                Objects.requireNonNull(
+                        PlotMapApp.class.getResource(
+                                "/com/plotmap/view/main-view.fxml"
+                        )
+                )
         );
 
-        Label subtitle = new Label(
-            "Conversion de données géographiques Excel en KML"
+        Parent root = loader.load();
+
+        Scene scene = new Scene(
+                root,
+                1100,
+                760
         );
 
-        subtitle.setStyle(
-            "-fx-font-size: 14px;" +
-            "-fx-text-fill: #64748B;"
+        scene.getStylesheets().add(
+                Objects.requireNonNull(
+                        PlotMapApp.class.getResource(
+                                "/com/plotmap/css/application.css"
+                        )
+                ).toExternalForm()
         );
 
-        VBox root = new VBox(15, title, subtitle);
+        URL iconResource = PlotMapApp.class.getResource(
+                "/com/plotmap/images/app-icon.png"
+        );
 
-        root.setAlignment(Pos.CENTER);
-        root.setStyle("-fx-background-color: #F1F5F9;");
+        if (iconResource != null) {
 
-        Scene scene = new Scene(root, 1000, 700);
+            stage.getIcons().add(
+                    new Image(
+                            iconResource.toExternalForm()
+                    )
+            );
+        }
+
+        MainController controller = loader.getController();
 
         stage.setTitle("Plot Map");
-        stage.setMinWidth(850);
+
+        stage.setMinWidth(800);
+
         stage.setMinHeight(600);
+
         stage.setScene(scene);
+
+        stage.setOnCloseRequest(event -> {
+
+            if (controller.isBusy()) {
+
+                event.consume();
+            }
+        });
+
+        stage.centerOnScreen();
+
         stage.show();
     }
 
     public static void main(String[] args) {
+
         launch(args);
     }
 }
