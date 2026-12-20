@@ -9,3 +9,10 @@ nbproject/private/
 
 .DS_Store
 Thumbs.db
+.env
+.env.*
+!.env.example
+
+*.jks
+*.p12
+*.key
