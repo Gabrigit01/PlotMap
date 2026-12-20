@@ -11,9 +11,15 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.concurrent.Task;
 
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
+
 import javafx.stage.FileChooser;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 import javafx.stage.Window;
 
 import java.io.File;
@@ -53,6 +59,12 @@ public class MainController {
     private Button generateButton;
 
     @FXML
+    private Button configureStylesButton;
+
+    @FXML
+    private MenuItem configureStylesMenuItem;
+
+    @FXML
     private ProgressIndicator progressIndicator;
 
     @FXML
@@ -82,9 +94,12 @@ public class MainController {
     private List<PointData> points = List.of();
 
     private Path sourceFile;
+
     private Path destinationFile;
 
     private boolean busy;
+
+    private boolean preferencesLoadFailed;
 
     @FXML
     private void initialize() {
@@ -92,13 +107,20 @@ public class MainController {
         configureTable();
 
         try {
+
             styleManager = new StyleManager();
 
             try {
+
                 styleManager.loadStyles();
+
+                preferencesLoadFailed = false;
+
                 statusLabel.setText("Prêt");
 
             } catch (IOException exception) {
+
+                preferencesLoadFailed = true;
 
                 statusLabel.setText(
                         "Préférences non chargées : style par défaut utilisé."
@@ -127,6 +149,7 @@ public class MainController {
         }
 
         refreshStyles();
+
         updateControls();
     }
 
@@ -195,6 +218,7 @@ public class MainController {
         Path selectedPath = selectedFile.toPath();
 
         points = List.of();
+
         sourceFile = null;
 
         pointsTable.getItems().clear();
@@ -264,7 +288,11 @@ public class MainController {
             int extensionIndex = filename.lastIndexOf('.');
 
             if (extensionIndex > 0) {
-                filename = filename.substring(0, extensionIndex);
+
+                filename = filename.substring(
+                        0,
+                        extensionIndex
+                );
             }
 
             chooser.setInitialFileName(filename + ".kml");
@@ -300,7 +328,9 @@ public class MainController {
                 destinationFile.toString()
         );
 
-        statusLabel.setText("Destination sélectionnée.");
+        statusLabel.setText(
+                "Destination sélectionnée."
+        );
 
         updateControls();
     }
@@ -310,6 +340,7 @@ public class MainController {
 
         if (busy
                 || points.isEmpty()
+                || sourceFile == null
                 || destinationFile == null
                 || styleManager == null) {
 
@@ -338,7 +369,9 @@ public class MainController {
 
             confirmation.initOwner(getWindow());
 
-            confirmation.setTitle("Remplacer le fichier");
+            confirmation.setTitle(
+                    "Remplacer le fichier"
+            );
 
             confirmation.setHeaderText(
                     "Un fichier KML existe déjà."
@@ -395,6 +428,106 @@ public class MainController {
         );
     }
 
+    @FXML
+    private void openStyles() {
+
+        if (busy || styleManager == null) {
+            return;
+        }
+
+        if (preferencesLoadFailed) {
+
+            Alert confirmation = new Alert(
+                    Alert.AlertType.CONFIRMATION
+            );
+
+            confirmation.initOwner(getWindow());
+
+            confirmation.setTitle(
+                    "Préférences non chargées"
+            );
+
+            confirmation.setHeaderText(
+                    "Les anciennes préférences sont illisibles."
+            );
+
+            confirmation.setContentText(
+                    "Enregistrer de nouveaux styles pourra remplacer "
+                            + "le fichier de préférences existant.\n\n"
+                            + "Sauvegardez ce fichier au préalable "
+                            + "si vous souhaitez le conserver.\n\n"
+                            + "Continuer vers la configuration ?"
+            );
+
+            if (confirmation.showAndWait()
+                    .orElse(ButtonType.CANCEL) != ButtonType.OK) {
+
+                return;
+            }
+        }
+
+        try {
+
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource(
+                            "/com/plotmap/view/styles-view.fxml"
+                    )
+            );
+
+            Parent root = loader.load();
+
+            StyleController controller = loader.getController();
+
+            controller.configure(styleManager);
+
+            Scene scene = new Scene(root, 940, 730);
+
+            scene.getStylesheets().addAll(
+                    sourceField.getScene().getStylesheets()
+            );
+
+            Stage stage = new Stage();
+
+            stage.setTitle(
+                    "Plot Map — Configuration des styles"
+            );
+
+            stage.initOwner(getWindow());
+
+            stage.initModality(Modality.WINDOW_MODAL);
+
+            stage.setMinWidth(780);
+
+            stage.setMinHeight(600);
+
+            stage.setScene(scene);
+
+            stage.showAndWait();
+
+            refreshStyles();
+
+            if (controller.hasSavedChanges()) {
+
+                preferencesLoadFailed = false;
+
+                statusLabel.setText(
+                        "Configurations cartographiques mises à jour."
+                );
+            }
+
+            updateControls();
+
+        } catch (IOException | RuntimeException exception) {
+
+            showAlert(
+                    Alert.AlertType.ERROR,
+                    "Configuration indisponible",
+                    "Impossible d'ouvrir la fenêtre des styles.",
+                    exception.getMessage()
+            );
+        }
+    }
+
     private <T> void executeTask(
             Task<T> task,
             String message,
@@ -437,9 +570,24 @@ public class MainController {
             );
         });
 
-        Thread worker = new Thread(task, "plotmap-worker");
+        task.setOnCancelled(event -> {
+
+            busy = false;
+
+            statusLabel.setText(
+                    "Le traitement a été annulé."
+            );
+
+            updateControls();
+        });
+
+        Thread worker = new Thread(
+                task,
+                "plotmap-worker"
+        );
 
         worker.setDaemon(true);
+
         worker.start();
     }
 
@@ -447,7 +595,9 @@ public class MainController {
 
         if (styleManager == null) {
 
-            stylesLabel.setText("Styles indisponibles");
+            stylesLabel.setText(
+                    "Styles indisponibles"
+            );
 
             return;
         }
@@ -465,6 +615,14 @@ public class MainController {
 
         destinationButton.setDisable(busy);
 
+        configureStylesButton.setDisable(
+                busy || styleManager == null
+        );
+
+        configureStylesMenuItem.setDisable(
+                busy || styleManager == null
+        );
+
         generateButton.setDisable(
                 busy
                         || points.isEmpty()
@@ -479,6 +637,7 @@ public class MainController {
     }
 
     public boolean isBusy() {
+
         return busy;
     }
 
@@ -500,13 +659,16 @@ public class MainController {
     private void exitApplication() {
 
         if (!busy) {
+
             Platform.exit();
         }
     }
 
     private Window getWindow() {
 
-        return sourceField.getScene().getWindow();
+        return sourceField
+                .getScene()
+                .getWindow();
     }
 
     private void showAlert(
@@ -521,6 +683,7 @@ public class MainController {
         alert.initOwner(getWindow());
 
         alert.setTitle(title);
+
         alert.setHeaderText(header);
 
         alert.setContentText(

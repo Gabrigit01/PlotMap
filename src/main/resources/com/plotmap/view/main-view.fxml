@@ -63,6 +63,19 @@
 
                     </Menu>
 
+                    <Menu text="Configuration">
+
+                        <items>
+
+                            <MenuItem
+                                    fx:id="configureStylesMenuItem"
+                                    text="Styles cartographiques"
+                                    onAction="#openStyles"/>
+
+                        </items>
+
+                    </Menu>
+
                     <Menu text="Aide">
 
                         <items>
@@ -127,6 +140,7 @@
                             <TextField
                                     fx:id="sourceField"
                                     editable="false"
+                                    accessibleText="Fichier Excel sélectionné"
                                     promptText="Aucun fichier sélectionné"
                                     HBox.hgrow="ALWAYS"/>
 
@@ -218,6 +232,12 @@
                                 wrapText="true"
                                 styleClass="muted-text"/>
 
+                        <Button
+                                fx:id="configureStylesButton"
+                                text="Configurer les styles"
+                                onAction="#openStyles"
+                                styleClass="secondary-button"/>
+
                     </VBox>
 
                     <VBox
@@ -239,6 +259,7 @@
                             <TextField
                                     fx:id="destinationField"
                                     editable="false"
+                                    accessibleText="Destination du fichier KML"
                                     promptText="Choisir un emplacement"
                                     HBox.hgrow="ALWAYS"/>
 
