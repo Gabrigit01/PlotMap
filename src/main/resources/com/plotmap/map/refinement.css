@@ -1,0 +1,347 @@
+html,
+body {
+    font-family: "Segoe UI", Arial, sans-serif !important;
+    background: #f4f6f9 !important;
+    color: #172438 !important;
+}
+
+#workspace {
+    gap: 10px !important;
+}
+
+#mapWrapper {
+    border: 1px solid #dce2ea !important;
+    border-radius: 7px !important;
+    background: #e9eef3 !important;
+}
+
+#map {
+    background-color: #e9eef3 !important;
+}
+
+#rightPanel {
+    width: 27% !important;
+    min-width: 210px !important;
+    max-width: 290px !important;
+    gap: 8px !important;
+}
+
+.panel {
+    border: 1px solid #dce2ea !important;
+    border-radius: 7px !important;
+    background: white !important;
+    box-shadow: none !important;
+}
+
+.panel-header {
+    padding: 11px 12px !important;
+    border-bottom: 1px solid #e7ebf0 !important;
+}
+
+.panel-header h2 {
+    font-size: 13px !important;
+    font-weight: 650 !important;
+    color: #172438 !important;
+}
+
+.panel-header svg {
+    width: 18px !important;
+    height: 18px !important;
+    stroke: #526176 !important;
+    stroke-width: 1.6 !important;
+}
+
+#legendItems {
+    padding: 10px 12px !important;
+    max-height: 160px !important;
+}
+
+.legend-item {
+    gap: 8px !important;
+    margin-bottom: 9px !important;
+}
+
+.legend-dot {
+    width: 12px !important;
+    height: 12px !important;
+}
+
+.legend-name {
+    font-size: 12px !important;
+    color: #172438 !important;
+}
+
+.legend-count {
+    font-size: 11px !important;
+    color: #526176 !important;
+}
+
+#selectedContent {
+    padding: 10px 12px !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+}
+
+.selected-title {
+    background: #eaf1fd !important;
+    color: #194cbf !important;
+    font-size: 13px !important;
+    padding: 8px 9px !important;
+    border-radius: 5px !important;
+}
+
+.details-table th,
+.details-table td {
+    font-size: 12px !important;
+    padding: 7px 3px !important;
+    border-color: #edf1f6 !important;
+    line-height: 1.45 !important;
+}
+
+.details-table th {
+    color: #526176 !important;
+}
+
+.details-table td {
+    color: #172438 !important;
+}
+
+.panel-footer {
+    padding: 10px !important;
+}
+
+#stylesButton {
+    min-height: 40px !important;
+    padding: 8px !important;
+    border-radius: 6px !important;
+    border: 1px solid #c6d7fa !important;
+    background: #eaf1fd !important;
+    color: #194cbf !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+}
+
+#stylesButton:hover {
+    background: #dce8fc !important;
+}
+
+#stylesButton:focus {
+    outline: 2px solid #245edb !important;
+    outline-offset: 2px !important;
+}
+
+#mapOptions {
+    top: 10px !important;
+    right: 10px !important;
+    border: 1px solid #dce2ea !important;
+    border-radius: 6px !important;
+    padding: 7px 9px !important;
+    color: #526176 !important;
+    box-shadow: 0 1px 4px #17243815 !important;
+}
+
+#mapNotice {
+    top: auto !important;
+    bottom: 28px !important;
+    max-width: 80% !important;
+    font-size: 11px !important;
+    background: #ffffff !important;
+    border-radius: 6px !important;
+    box-shadow: 0 1px 6px #17243818 !important;
+}
+
+.leaflet-bar {
+    border: 1px solid #dce2ea !important;
+    border-radius: 6px !important;
+    box-shadow: 0 1px 4px #17243818 !important;
+}
+
+.leaflet-bar a {
+    width: 38px !important;
+    height: 38px !important;
+    line-height: 38px !important;
+    color: #172438 !important;
+    background: white !important;
+}
+
+.leaflet-bar a:hover {
+    background: #eaf1fd !important;
+}
+
+.leaflet-bar a:focus {
+    outline: 2px solid #245edb !important;
+    outline-offset: -2px !important;
+}
+
+.leaflet-popup-content-wrapper {
+    border-radius: 8px !important;
+    box-shadow: 0 3px 14px #17243825 !important;
+}
+
+.leaflet-popup-content {
+    margin: 12px 14px !important;
+    min-width: 150px !important;
+    max-width: 250px !important;
+}
+
+.popup-title {
+    font-size: 16px !important;
+    color: #172438 !important;
+    margin-bottom: 10px !important;
+}
+
+.popup-badge {
+    background: #eaf1fd !important;
+    color: #194cbf !important;
+    border-radius: 5px !important;
+}
+
+.popup-table th,
+.popup-table td {
+    font-size: 11px !important;
+    border-color: #e7ebf0 !important;
+}
+
+.leaflet-control-attribution {
+    margin: 0 !important;
+    border-radius: 4px 0 0 0 !important;
+    font-size: 10px !important;
+}
+
+.plot-label {
+    border-radius: 4px !important;
+    font-size: 11px !important;
+    box-shadow: none !important;
+}
+
+@media (max-width: 800px) {
+
+    #workspace {
+        gap: 7px !important;
+    }
+
+    #rightPanel {
+        min-width: 175px !important;
+        width: 29% !important;
+    }
+
+    .panel-header {
+        padding: 8px !important;
+    }
+
+    .panel-header h2 {
+        font-size: 12px !important;
+    }
+
+    #legendItems,
+    #selectedContent {
+        padding: 8px !important;
+    }
+
+    .details-table th,
+    .details-table td {
+        font-size: 11px !important;
+    }
+}
+
+@media (max-width: 580px) and (min-height: 440px) {
+
+    #workspace {
+        flex-direction: column !important;
+    }
+
+    #mapWrapper {
+        flex: 1 !important;
+        min-height: 0 !important;
+        height: auto !important;
+    }
+
+    #rightPanel {
+        flex-direction: row !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        height: 40% !important;
+        min-height: 130px !important;
+    }
+
+    #legendPanel {
+        width: 38% !important;
+    }
+
+    #detailsPanel {
+        width: 62% !important;
+        min-height: 0 !important;
+    }
+
+    #legendItems {
+        max-height: 110px !important;
+        overflow-y: auto !important;
+    }
+}
+
+@media (max-height: 400px) {
+
+    #workspace {
+        flex-direction: row !important;
+    }
+
+    #mapWrapper {
+        flex: 1 !important;
+        min-height: 0 !important;
+        height: 100% !important;
+    }
+
+    #rightPanel {
+        width: 31% !important;
+        min-width: 155px !important;
+        flex-direction: column !important;
+        height: 100% !important;
+        gap: 5px !important;
+    }
+
+    #legendPanel {
+        width: 100% !important;
+        flex: 0 1 auto !important;
+        max-height: 40% !important;
+    }
+
+    #legendItems {
+        max-height: 65px !important;
+        overflow-y: auto !important;
+    }
+
+    #detailsPanel {
+        width: 100% !important;
+    }
+
+    .panel-header {
+        padding: 7px 8px !important;
+    }
+
+    .panel-footer {
+        padding: 6px !important;
+    }
+
+    #stylesButton {
+        min-height: 34px !important;
+        font-size: 11px !important;
+        padding: 5px !important;
+    }
+
+    .leaflet-bar a {
+        width: 32px !important;
+        height: 32px !important;
+        line-height: 32px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
