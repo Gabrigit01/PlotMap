@@ -1,115 +1,82 @@
 package com.plotmap.util;
 
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
-import javafx.scene.shape.SVGPath;
-import javafx.scene.shape.StrokeLineCap;
-import javafx.scene.shape.StrokeLineJoin;
+
+import java.net.URL;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
 
 public final class Icons {
 
     public enum Type {
+        IMPORT("import-excel"), TABLE("data-table"), MAP("map"),
+        PIN("map"), SETTINGS("settings"), STYLES("styles"),
+        EXPORT("export-kml"), FOLDER("folder"), FILE("export-kml"),
+        INFO("info"), PLAY("generate"), CHECK("success"),
+        SUCCESS("success"), WARNING("warning"), ERROR("error");
 
-        IMPORT(
-                "M4 17v3h16v-3 "
-              + "M12 3v13 "
-              + "M7 11l5 5 5-5"
-        ),
+        private final String name;
 
-        TABLE(
-                "M3 3h18v18H3z "
-              + "M3 9h18 M3 15h18 "
-              + "M9 3v18 M15 3v18"
-        ),
-
-        MAP(
-                "M3 6l6-3 6 3 6-3v15 "
-              + "l-6 3-6-3-6 3z "
-              + "M9 3v15 M15 6v15"
-        ),
-
-        PIN(
-                "M19 10c0 5-7 12-7 12 "
-              + "S5 15 5 10a7 7 0 1 1 14 0z "
-              + "M15 10a3 3 0 1 1-6 0 "
-              + "a3 3 0 1 1 6 0"
-        ),
-
-        SETTINGS(
-                "M3 6h7 M14 6h7 "
-              + "M3 12h12 M19 12h2 "
-              + "M3 18h3 M10 18h11 "
-              + "M14 6a2 2 0 1 1-4 0a2 2 0 1 1 4 0 "
-              + "M19 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0 "
-              + "M10 18a2 2 0 1 1-4 0a2 2 0 1 1 4 0"
-        ),
-
-        EXPORT(
-                "M4 17v3h16v-3 "
-              + "M12 16V3 "
-              + "M7 8l5-5 5 5"
-        ),
-
-        FOLDER(
-                "M3 5h6l3 3h9v12H3z"
-        ),
-
-        FILE(
-                "M5 2h9l5 5v15H5z "
-              + "M14 2v6h5 M8 12h8 M8 16h8"
-        ),
-
-        INFO(
-                "M22 12a10 10 0 1 1-20 0 "
-              + "a10 10 0 1 1 20 0 "
-              + "M12 11v6 M12 7v0.3"
-        ),
-
-        PLAY(
-                "M8 4l13 8-13 8z"
-        ),
-
-        CHECK(
-                "M4 12l5 5L20 6"
-        );
-
-        private final String path;
-
-        Type(String path) {
-
-            this.path = path;
+        Type(String name) {
+            this.name = name;
         }
     }
+
+    private static final Map<String, Image> CACHE = new HashMap<>();
 
     private Icons() {
     }
 
-    public static StackPane create(
-            Type type,
-            String styleClass
-    ) {
+    private static Image load(String path, int resolution) {
+        String key = path + "@" + resolution;
+        return CACHE.computeIfAbsent(key, ignored -> {
+            URL url = Objects.requireNonNull(
+                    Icons.class.getResource(path),
+                    "Ressource graphique introuvable : " + path
+            );
+            return new Image(url.toExternalForm(), resolution, resolution, true, true);
+        });
+    }
 
-        SVGPath graphic = new SVGPath();
+    public static Image applicationIcon() {
+        return load("/com/plotmap/images/app-icon.png", 256);
+    }
 
-        graphic.setContent(type.path);
+    public static ImageView logo(double size, boolean wordmark) {
+        return view(load("/com/plotmap/images/" +
+                (wordmark ? "logo.png" : "logo-symbol.png"), 512), size);
+    }
 
-        graphic.setStrokeLineCap(
-                StrokeLineCap.ROUND
-        );
+    public static ImageView image(Type type, double size) {
+        return view(load("/com/plotmap/icons/" + type.name + ".png", 128), size);
+    }
 
-        graphic.setStrokeLineJoin(
-                StrokeLineJoin.ROUND
-        );
+    private static ImageView view(Image image, double size) {
+        ImageView view = new ImageView(image);
+        view.setFitWidth(size);
+        view.setFitHeight(size);
+        view.setPreserveRatio(true);
+        view.setSmooth(true);
+        view.setMouseTransparent(true);
+        return view;
+    }
 
-        graphic.getStyleClass().add(styleClass);
+    public static StackPane create(Type type, String styleClass) {
+        return create(type, styleClass, 24);
+    }
 
-        StackPane container = new StackPane(graphic);
-
-        container.setMinSize(24, 24);
-        container.setPrefSize(24, 24);
-        container.setMaxSize(24, 24);
-
-        container.setMouseTransparent(true);
-
-        return container;
+    public static StackPane create(Type type, String styleClass, double size) {
+        StackPane box = new StackPane(image(type, size));
+        if (styleClass != null && !styleClass.isBlank()) {
+            box.getStyleClass().add(styleClass);
+        }
+        box.setMinSize(size, size);
+        box.setPrefSize(size, size);
+        box.setMaxSize(size, size);
+        box.setMouseTransparent(true);
+        return box;
     }
 }
