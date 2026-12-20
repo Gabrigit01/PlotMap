@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane
+        xmlns="http://javafx.com/javafx/21"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:controller="com.plotmap.controller.MainController">
+
+    <top>
+
+        <VBox>
+
+            <HBox
+                    styleClass="header"
+                    alignment="CENTER_LEFT"
+                    spacing="16">
+
+                <VBox spacing="3">
+
+                    <Label
+                            text="PLOT MAP"
+                            styleClass="brand-title"/>
+
+                    <Label
+                            text="Conversion de données géographiques"
+                            styleClass="brand-subtitle"/>
+
+                </VBox>
+
+                <Region HBox.hgrow="ALWAYS"/>
+
+                <Label
+                        text="Version 1.0.0"
+                        styleClass="version-badge"/>
+
+            </HBox>
+
+            <MenuBar>
+
+                <menus>
+
+                    <Menu text="Fichier">
+
+                        <items>
+
+                            <MenuItem
+                                    text="Importer Excel"
+                                    onAction="#importExcel"/>
+
+                            <MenuItem
+                                    text="Choisir la destination"
+                                    onAction="#chooseDestination"/>
+
+                            <SeparatorMenuItem/>
+
+                            <MenuItem
+                                    text="Quitter"
+                                    onAction="#exitApplication"/>
+
+                        </items>
+
+                    </Menu>
+
+                    <Menu text="Aide">
+
+                        <items>
+
+                            <MenuItem
+                                    text="À propos"
+                                    onAction="#showAbout"/>
+
+                        </items>
+
+                    </Menu>
+
+                </menus>
+
+            </MenuBar>
+
+        </VBox>
+
+    </top>
+
+    <center>
+
+        <ScrollPane
+                fitToWidth="true"
+                hbarPolicy="NEVER">
+
+            <content>
+
+                <VBox
+                        styleClass="workspace"
+                        spacing="20">
+
+                    <VBox spacing="6">
+
+                        <Label
+                                text="Conversion cartographique"
+                                styleClass="page-title"/>
+
+                        <Label
+                                text="Transformez vos fichiers Excel en repères géographiques personnalisés."
+                                wrapText="true"
+                                styleClass="muted-text"/>
+
+                    </VBox>
+
+                    <VBox
+                            styleClass="card"
+                            spacing="12">
+
+                        <Label
+                                text="01   FICHIER SOURCE"
+                                styleClass="section-label"/>
+
+                        <Label
+                                text="Importer les données Excel"
+                                styleClass="card-title"/>
+
+                        <HBox
+                                alignment="CENTER_LEFT"
+                                spacing="12">
+
+                            <TextField
+                                    fx:id="sourceField"
+                                    editable="false"
+                                    promptText="Aucun fichier sélectionné"
+                                    HBox.hgrow="ALWAYS"/>
+
+                            <Button
+                                    fx:id="importButton"
+                                    text="Parcourir"
+                                    onAction="#importExcel"
+                                    styleClass="secondary-button"/>
+
+                        </HBox>
+
+                        <Label
+                                text="Formats acceptés : XLS et XLSX"
+                                styleClass="muted-text"/>
+
+                    </VBox>
+
+                    <VBox
+                            styleClass="card"
+                            spacing="12">
+
+                        <HBox alignment="CENTER_LEFT">
+
+                            <Label
+                                    text="Aperçu des données"
+                                    styleClass="card-title"/>
+
+                            <Region HBox.hgrow="ALWAYS"/>
+
+                            <Label
+                                    fx:id="pointsLabel"
+                                    text="0 point"
+                                    styleClass="count-badge"/>
+
+                        </HBox>
+
+                        <TableView
+                                fx:id="pointsTable"
+                                prefHeight="220">
+
+                            <columns>
+
+                                <TableColumn
+                                        fx:id="nameColumn"
+                                        text="Name"
+                                        prefWidth="200"/>
+
+                                <TableColumn
+                                        fx:id="longitudeColumn"
+                                        text="Longitude"
+                                        prefWidth="120"/>
+
+                                <TableColumn
+                                        fx:id="latitudeColumn"
+                                        text="Latitude"
+                                        prefWidth="120"/>
+
+                                <TableColumn
+                                        fx:id="typeColumn"
+                                        text="Type"
+                                        prefWidth="150"/>
+
+                                <TableColumn
+                                        fx:id="genreColumn"
+                                        text="Genre"
+                                        prefWidth="130"/>
+
+                            </columns>
+
+                        </TableView>
+
+                    </VBox>
+
+                    <VBox
+                            styleClass="card"
+                            spacing="10">
+
+                        <Label
+                                text="02   PERSONNALISATION"
+                                styleClass="section-label"/>
+
+                        <Label
+                                text="Styles cartographiques"
+                                styleClass="card-title"/>
+
+                        <Label
+                                fx:id="stylesLabel"
+                                text="Chargement des styles..."
+                                wrapText="true"
+                                styleClass="muted-text"/>
+
+                    </VBox>
+
+                    <VBox
+                            styleClass="card"
+                            spacing="12">
+
+                        <Label
+                                text="03   DESTINATION"
+                                styleClass="section-label"/>
+
+                        <Label
+                                text="Emplacement du fichier KML"
+                                styleClass="card-title"/>
+
+                        <HBox
+                                spacing="12"
+                                alignment="CENTER_LEFT">
+
+                            <TextField
+                                    fx:id="destinationField"
+                                    editable="false"
+                                    promptText="Choisir un emplacement"
+                                    HBox.hgrow="ALWAYS"/>
+
+                            <Button
+                                    fx:id="destinationButton"
+                                    text="Choisir"
+                                    onAction="#chooseDestination"
+                                    styleClass="secondary-button"/>
+
+                        </HBox>
+
+                    </VBox>
+
+                    <HBox alignment="CENTER_RIGHT">
+
+                        <Button
+                                fx:id="generateButton"
+                                text="Générer le fichier KML"
+                                onAction="#generateKml"
+                                styleClass="primary-button"/>
+
+                    </HBox>
+
+                </VBox>
+
+            </content>
+
+        </ScrollPane>
+
+    </center>
+
+    <bottom>
+
+        <HBox
+                styleClass="status-bar"
+                alignment="CENTER_LEFT"
+                spacing="12">
+
+            <ProgressIndicator
+                    fx:id="progressIndicator"
+                    visible="false"
+                    managed="false"
+                    prefWidth="22"
+                    prefHeight="22"/>
+
+            <Label
+                    fx:id="statusLabel"
+                    text="Prêt"
+                    wrapText="true"
+                    HBox.hgrow="ALWAYS"/>
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <Label text="Excel / KML"/>
+
+        </HBox>
+
+    </bottom>
+
+</BorderPane>
